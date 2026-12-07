@@ -157,7 +157,7 @@
 </template>
 
 <script setup>
-import { markRaw, ref, watch } from 'vue';
+import { markRaw, ref, watch } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
