@@ -14,7 +14,7 @@ PHPUNIT_VERSION=11
 
 if [ ! -f "$HERE/tools/phpunit.phar" ]; then
 	printf 'Downloading PHPUnit %s…\n' "$PHPUNIT_VERSION"
-	mkdir -p "$HERE/tools"
+	mkdir -p $HERE/tools
 	curl -sSL -o "$HERE/tools/phpunit.phar" "https://phar.phpunit.de/phpunit-$PHPUNIT_VERSION.phar"
 fi
 

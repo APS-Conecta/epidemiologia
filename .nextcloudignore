@@ -26,6 +26,9 @@
 - /Makefile
 - /package.json
 - /package-lock.json
+- /composer.json
+- /composer.lock
+- /eslint.config.mjs
 - /phpunit.xml
 - /phpunit.integration.xml
 - /vite.config.js

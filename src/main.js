@@ -12,4 +12,4 @@ import App from './App.vue'
 // and the informes series the table holds — the >100-row truncation trap the
 // narrowing API existed for cannot exist where nothing can be narrowed, and the
 // route has answered 400 to a narrowing parameter since 0.10.0.
-createApp(App).mount('#epidemiologia')
+createApp(App).mount('#epidemiologia');

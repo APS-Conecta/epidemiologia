@@ -1,6 +1,9 @@
 # PHPUnit y el generador de OpenAPI se descargan a tools/, no se vendorizan.
 /tools/
 /.phpunit.cache/
+# The dev-only PHP tools of composer.json and php-cs-fixer's cache (make style, make format).
+/vendor/
+/.php-cs-fixer.cache
 
 # Build output — js/ and css/ are built, not committed: the release workflow builds
 # them before packing the tarball (pack-app refuses a committed bundle), and a clone

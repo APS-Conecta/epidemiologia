@@ -9,6 +9,7 @@
 		"build": "vite --mode production build",
 		"test": "vitest run",
 		"dev": "vite --mode development build",
+		"lint-js": "eslint",
 		"watch": "vite --mode development build --watch"
 	},
 	"browserslist": [
@@ -23,7 +24,9 @@
 	},
 	"devDependencies": {
 		"@nextcloud/browserslist-config": "^3.1.2",
+		"@nextcloud/eslint-config": "^9.0.1",
 		"@nextcloud/vite-config": "^2.5.4",
+		"eslint": "^10.16.0",
 		"playwright": "^1.49.0",
 		"typescript": "^5.9.3",
 		"vite": "^7.3.6",

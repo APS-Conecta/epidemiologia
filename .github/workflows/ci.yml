@@ -84,6 +84,11 @@ jobs:
 
       - run: npm ci
 
+      # The Makefile's target style: one code style per language (rule 13 of «Estándares de código»). This job has
+      # the Node its ESLint needs and the Docker its PHP and shell tools run in.
+      - name: Check the code style
+        run: make style
+
       # The pure logic in src/ — the filter options both alert panes share. Three
       # defects of the same kind have shipped (#12, #44): the wrong shape handed to
       # a library component, invisible to PHPUnit and to a reviewer. scripts/layout.sh
