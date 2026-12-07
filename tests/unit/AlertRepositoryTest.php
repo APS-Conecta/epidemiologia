@@ -20,7 +20,6 @@ use OCP\BackgroundJob\IJobList;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
-use OCP\ICache;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -1035,18 +1034,18 @@ class AlertRepositoryTest extends TestCase {
 	 * The factory every alert pipeline is built through (ADR-0017), over this
 	 * suite's doubles — the one place the suite constructs anything.
 	 *
-	 * @param string|null $body        served for every request, instead of the fixture
-	 * @param int|null    $refused     an HTTP status the host answers with instead of a page —
-	 *                                 the refusal class, carried by the throwable the way a
-	 *                                 BadResponseException carries its response
-	 * @param int|null    $now         later than NOW to push a cached copy past its freshness window
-	 * @param bool        $reuseCache  false gives this repository its own empty cache instead of
-	 *                                 sharing $this->store with earlier repository() calls in the
-	 *                                 same test — the app-update tests use it to model ADR-0012's
-	 *                                 namespace move, and the mapper double keeps sharing $this->rows
-	 *                                 either way, because the table is what survives the update.
-	 * @param bool        $brokenTable every read and write of the table throws — a storage fault,
-	 *                                 which the pipeline logs and never serves as an outage
+	 * @param string|null $body served for every request, instead of the fixture
+	 * @param int|null $refused an HTTP status the host answers with instead of a page —
+	 *                          the refusal class, carried by the throwable the way a
+	 *                          BadResponseException carries its response
+	 * @param int|null $now later than NOW to push a cached copy past its freshness window
+	 * @param bool $reuseCache false gives this repository its own empty cache instead of
+	 *                         sharing $this->store with earlier repository() calls in the
+	 *                         same test — the app-update tests use it to model ADR-0012's
+	 *                         namespace move, and the mapper double keeps sharing $this->rows
+	 *                         either way, because the table is what survives the update.
+	 * @param bool $brokenTable every read and write of the table throws — a storage fault,
+	 *                          which the pipeline logs and never serves as an outage
 	 */
 	private function repositories(
 		?string $body = null,

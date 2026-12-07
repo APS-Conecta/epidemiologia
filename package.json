@@ -1,15 +1,15 @@
 {
 	"name": "epidemiologia",
-	"description": "Alertas del MINSAL, del ISP y de la OPS/OMS, informe semanal de circulación de virus respiratorios del ISP y tablero nacional, dentro de Nextcloud",
 	"version": "0.12.0",
-	"license": "AGPL-3.0-or-later",
 	"private": true,
+	"description": "Alertas del MINSAL, del ISP y de la OPS/OMS, informe semanal de circulación de virus respiratorios del ISP y tablero nacional, dentro de Nextcloud",
+	"license": "AGPL-3.0-or-later",
 	"type": "module",
 	"scripts": {
 		"build": "vite --mode production build",
-		"test": "vitest run",
 		"dev": "vite --mode development build",
 		"lint-js": "eslint",
+		"test": "vitest run",
 		"watch": "vite --mode development build --watch"
 	},
 	"browserslist": [

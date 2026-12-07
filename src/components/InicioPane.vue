@@ -36,25 +36,31 @@
 			what makes this pane scale without a redesign.
 		-->
 		<div class="epi-inicio__sources">
-			<article v-for="tile in tiles"
+			<article
+				v-for="tile in tiles"
 				:key="tile.id"
 				class="epi-card"
 				:class="{ 'epi-card--degraded': tile.feed.degraded }">
 				<div class="epi-card__head">
 					<div class="epi-card__name">
-						<p class="epi-card__eyebrow">{{ tile.publisher }}</p>
-						<h2 class="epi-card__title">{{ tile.name }}</h2>
+						<p class="epi-card__eyebrow">
+							{{ tile.publisher }}
+						</p>
+						<h2 class="epi-card__title">
+							{{ tile.name }}
+						</h2>
 					</div>
 					<!-- Only when there is something to report. With neither a degraded flag
 					     nor a fetched_at, this rendered a bare 6px green dot and no text:
 					     colour asserting health nothing had measured, and silence to a
 					     screen reader. -->
-					<span v-if="tile.feed.degraded || tile.feed.fetched_at"
+					<span
+						v-if="tile.feed.degraded || tile.feed.fetched_at"
 						class="epi-fresh"
 						:class="{ 'epi-fresh--stale': tile.feed.degraded }">
 						<span class="epi-fresh__dot" />
 						<template v-if="tile.feed.degraded">{{ t('epidemiologia', 'sin contacto') }}</template>
-						<Procedencia v-else-if="tile.feed.fetched_at" :fetched-at="tile.feed.fetched_at" />
+						<Procedencia v-else-if="tile.feed.fetched_at" :fetchedAt="tile.feed.fetched_at" />
 					</span>
 				</div>
 
@@ -67,7 +73,8 @@
 				     and an empty answer must not look like the warning above, or the
 				     warning stops meaning anything. Zero items WITH the flag is neither,
 				     and the warning is all the tile says. -->
-				<NcEmptyContent v-if="!tile.feed.items.length && !tile.feed.degraded"
+				<NcEmptyContent
+					v-if="!tile.feed.items.length && !tile.feed.degraded"
 					class="epi-card__empty"
 					:name="t('epidemiologia', 'Sin alertas')"
 					:description="tile.emptyText">
@@ -83,14 +90,16 @@
 						     the same reasoning #35 recorded for the ISP pane. Showing one
 						     whole title beats showing six prefixes. The day where the
 						     publisher gives one, the month where it does not (MINSAL). -->
-						<a :href="item.url"
+						<a
+							:href="item.url"
 							target="_blank"
 							rel="noopener noreferrer">{{ item.title }}</a>
 						<span class="epi-row__when">{{ item.date ? fecha(item.date) : mes(item.month) }}</span>
 					</li>
 				</ul>
 
-				<NcButton variant="tertiary"
+				<NcButton
+					variant="tertiary"
 					class="epi-card__more"
 					:aria-label="tile.ariaMoreText"
 					@click="$emit('open', tile.id)">
@@ -101,8 +110,11 @@
 
 		<article class="epi-card">
 			<div class="epi-card__head">
-				<h2 class="epi-card__title">{{ paneName('informe') }}</h2>
-				<NcButton variant="tertiary"
+				<h2 class="epi-card__title">
+					{{ paneName('informe') }}
+				</h2>
+				<NcButton
+					variant="tertiary"
 					:aria-label="t('epidemiologia', 'Ver todos los informes')"
 					@click="$emit('open', 'informe')">
 					{{ t('epidemiologia', 'Ver todos') }}
@@ -118,7 +130,8 @@
 				{{ degradedText(FUENTES.isp.name) }}
 			</p>
 
-			<NcEmptyContent v-else-if="!reports.items.length"
+			<NcEmptyContent
+				v-else-if="!reports.items.length"
 				class="epi-card__empty"
 				:name="t('epidemiologia', 'Sin informes')"
 				:description="t('epidemiologia', 'El ISP no ha publicado el informe de esta semana.')">
@@ -136,7 +149,8 @@
 				     The first used to be tinted and spell out "Semana epidemiológica"
 				     while the others said "Semana", which made one row read as a
 				     different kind of object than the two beside it. -->
-				<a v-for="report in reports.items.slice(0, PER_CARD_WEEKS)"
+				<a
+					v-for="report in reports.items.slice(0, PER_CARD_WEEKS)"
 					:key="report.url"
 					class="epi-week"
 					:href="report.url"
@@ -154,15 +168,15 @@
 </template>
 
 <script setup>
+import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
-import { t } from '@nextcloud/l10n'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import PaneHeader from './PaneHeader.vue'
 import Procedencia from './Procedencia.vue'
-import { PANES, paneName } from '../panes.js'
+import { paneName, PANES } from '../panes.js'
+import { degradedText, emptyText, fecha, FUENTES, mes } from '../pure.js'
 import { reports, source } from '../state.js'
-import { degradedText, emptyText, fecha, mes, FUENTES } from '../pure.js'
 
 defineEmits(['open'])
 
@@ -373,7 +387,6 @@ const tiles = PANES.filter((pane) => pane.source).map((pane) => {
 		being true here.
 	*/
 }
-
 
 .epi-card__empty {
 	flex: 1 1 auto;

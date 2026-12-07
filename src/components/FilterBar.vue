@@ -16,14 +16,15 @@
 <template>
 	<div class="epi-bar">
 		<div class="epi-bar__controls">
-			<NcTextField class="epi-bar__find"
-				:model-value="query"
+			<NcTextField
+				class="epi-bar__find"
+				:modelValue="query"
 				:label="t('epidemiologia', 'Buscar')"
-				:show-trailing-button="!!query"
-				trailing-button-icon="close"
-				:trailing-button-label="t('epidemiologia', 'Borrar búsqueda')"
-				@update:model-value="$emit('update:query', $event)"
-				@trailing-button-click="$emit('update:query', '')">
+				:showTrailingButton="!!query"
+				trailingButtonIcon="close"
+				:trailingButtonLabel="t('epidemiologia', 'Borrar búsqueda')"
+				@update:modelValue="$emit('update:query', $event)"
+				@trailingButtonClick="$emit('update:query', '')">
 				<Magnify :size="16" />
 			</NcTextField>
 
@@ -35,7 +36,7 @@
 			     even that the result count fell to zero. -->
 			<p class="epi-bar__count" role="status" aria-live="polite">
 				{{ count }}
-				<Procedencia v-if="fetchedAt" :fetched-at="fetchedAt" />
+				<Procedencia v-if="fetchedAt" :fetchedAt="fetchedAt" />
 			</p>
 		</div>
 
@@ -51,11 +52,13 @@
 			the platform component is for — it carries the close button, its label and its
 			theming, so none of that is ours to get wrong.
 		-->
-		<div v-if="active.length"
+		<div
+			v-if="active.length"
 			class="epi-bar__active"
 			role="group"
 			:aria-label="t('epidemiologia', 'Filtros activos')">
-			<NcChip v-for="f in active"
+			<NcChip
+				v-for="f in active"
 				:key="f.id"
 				:text="f.label"
 				:aria-label-close="t('epidemiologia', 'Quitar el filtro {filtro}', { filtro: f.label })"
@@ -65,9 +68,9 @@
 </template>
 
 <script setup>
+import { t } from '@nextcloud/l10n'
 import NcChip from '@nextcloud/vue/components/NcChip'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { t } from '@nextcloud/l10n'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import Procedencia from './Procedencia.vue'
 

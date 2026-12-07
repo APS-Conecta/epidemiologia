@@ -16,7 +16,8 @@
 			referrerpolicy: without it the full intranet URL goes to Microsoft on every
 			load. The CSP frame domain lives in PageController.
 		-->
-		<iframe v-if="mounted && tablero"
+		<iframe
+			v-if="mounted && tablero"
 			class="epi-frame"
 			:src="tablero"
 			:title="t('epidemiologia', 'Situación Epidemiológica Vigilancia ETI e IRAG')"
@@ -27,7 +28,8 @@
 		<!-- The URL never reached the page (L3-15): a blank iframe "looks to
 		     everyone like MINSAL being down" — the exact sentence smoke.sh's
 		     CSP check was written against. Named, not blank. -->
-		<NcEmptyContent v-else-if="mounted"
+		<NcEmptyContent
+			v-else-if="mounted"
 			:name="t('epidemiologia', 'Tablero no disponible')"
 			:description="t('epidemiologia', 'La dirección del tablero no llegó a la página. Recargar suele resolverlo.')">
 			<template #icon>

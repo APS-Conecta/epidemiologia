@@ -12,8 +12,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import cases from './fold-cases.json'
 import { fold } from '../../src/aps/filters.js'
+import cases from './fold-cases.json'
 
 const corpus = JSON.parse(readFileSync(new URL('../../src/aps/fold-corpus.json', import.meta.url), 'utf8'))
 

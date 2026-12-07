@@ -24,7 +24,7 @@
 		<template v-if="reports.items.length">
 			<p class="epi-count">
 				{{ n('epidemiologia', '%n informe', '%n informes', reports.items.length) }}
-				<Procedencia v-if="reports.fetched_at" :fetched-at="reports.fetched_at" />
+				<Procedencia v-if="reports.fetched_at" :fetchedAt="reports.fetched_at" />
 			</p>
 
 			<ul class="epi-weeks">
@@ -34,7 +34,8 @@
 					     "29", "julio de 2026", "PDF" — appeared nowhere in it: a voice
 					     user saying "click 29" activated nothing (WCAG 2.5.3). As a
 					     visually-hidden span it is added to the name instead. -->
-					<a class="epi-week"
+					<a
+						class="epi-week"
 						:href="report.url"
 						target="_blank"
 						rel="noopener noreferrer">
@@ -54,7 +55,8 @@
 			</ul>
 		</template>
 
-		<NcEmptyContent v-else
+		<NcEmptyContent
+			v-else
 			:name="t('epidemiologia', 'Sin informes')"
 			:description="t('epidemiologia', 'No hay informes disponibles en este momento.')">
 			<template #icon>
@@ -65,16 +67,16 @@
 </template>
 
 <script setup>
+import { n, t } from '@nextcloud/l10n'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
-import { t, n } from '@nextcloud/l10n'
-import FilePdfBox from 'vue-material-design-icons/FilePdfBox.vue'
 import FileDocumentOutline from 'vue-material-design-icons/FileDocumentOutline.vue'
+import FilePdfBox from 'vue-material-design-icons/FilePdfBox.vue'
+import DegradedNotice from './DegradedNotice.vue'
 import PaneHeader from './PaneHeader.vue'
 import Procedencia from './Procedencia.vue'
 import { paneName } from '../panes.js'
-import DegradedNotice from './DegradedNotice.vue'
+import { FUENTES, mes, SITIOS } from '../pure.js'
 import { reports } from '../state.js'
-import { mes, FUENTES, SITIOS } from '../pure.js'
 </script>
 
 <style scoped>

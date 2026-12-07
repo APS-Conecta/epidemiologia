@@ -926,9 +926,9 @@ class IspReportRepositoryTest extends TestCase {
 		}
 
 		$warnings = array_values(array_filter(
-				$this->logged,
-				static fn (array $l): bool => str_contains($l['message'], 'Could not persist'),
-			));
+			$this->logged,
+			static fn (array $l): bool => str_contains($l['message'], 'Could not persist'),
+		));
 		self::assertCount(1, $warnings, 'the storage fault is named in the log, its own fault class');
 	}
 
@@ -1211,9 +1211,9 @@ class IspReportRepositoryTest extends TestCase {
 		// Dropped loudly, not quietly: a partial silent loss is the one
 		// failure this app is built to avoid.
 		$dropped = array_values(array_filter(
-				$this->logged,
-				static fn (array $l): bool => str_contains($l['message'], 'Dropped'),
-			));
+			$this->logged,
+			static fn (array $l): bool => str_contains($l['message'], 'Dropped'),
+		));
 		self::assertCount(1, $dropped, 'the reject must be named');
 		self::assertSame(1, $dropped[0]['context']['rejected'] ?? null);
 	}
@@ -1232,9 +1232,9 @@ class IspReportRepositoryTest extends TestCase {
 		self::assertSame([], $result['items'], 'a semana whose year cannot be derived has no identity');
 		self::assertTrue($result['degraded']);
 		$dropped = array_values(array_filter(
-				$this->logged,
-				static fn (array $l): bool => str_contains($l['message'], 'Dropped'),
-			));
+			$this->logged,
+			static fn (array $l): bool => str_contains($l['message'], 'Dropped'),
+		));
 		self::assertSame(1, $dropped[0]['context']['rejected'] ?? null, 'and the drop is named, not silent');
 	}
 
@@ -1272,22 +1272,22 @@ class IspReportRepositoryTest extends TestCase {
 	// --- doubles -------------------------------------------------------------------
 
 	/**
-	 * @param string|null $body       served for every page-1 request, instead of the fixture
-	 * @param bool        $offline    the host cannot be reached — a TLS fault, a refused
-	 *                                connection, a timeout; all arrive as a throw with no
-	 *                                answer attached
-	 * @param int|null    $now        an explicit clock, past NOW to push a cached copy
-	 *                                past its freshness window
-	 * @param bool        $reuseCache false gives this repository its own empty cache instead
-	 *                                of sharing $this->store with earlier repository() calls
-	 *                                in the same test — the app-update tests use it to model
-	 *                                ADR-0012's namespace move, and the mapper double keeps
-	 *                                sharing $this->rows either way, because the table is
-	 *                                what survives the update. The walk cursor and its stall
-	 *                                count survive it too: app config, not cache.
-	 * @param int|null    $refused    an HTTP status the host answers with instead of a feed —
-	 *                                the refusal class, carried by the throwable the way a
-	 *                                BadResponseException carries its response
+	 * @param string|null $body served for every page-1 request, instead of the fixture
+	 * @param bool $offline the host cannot be reached — a TLS fault, a refused
+	 *                      connection, a timeout; all arrive as a throw with no
+	 *                      answer attached
+	 * @param int|null $now an explicit clock, past NOW to push a cached copy
+	 *                      past its freshness window
+	 * @param bool $reuseCache false gives this repository its own empty cache instead
+	 *                         of sharing $this->store with earlier repository() calls
+	 *                         in the same test — the app-update tests use it to model
+	 *                         ADR-0012's namespace move, and the mapper double keeps
+	 *                         sharing $this->rows either way, because the table is
+	 *                         what survives the update. The walk cursor and its stall
+	 *                         count survive it too: app config, not cache.
+	 * @param int|null $refused an HTTP status the host answers with instead of a feed —
+	 *                          the refusal class, carried by the throwable the way a
+	 *                          BadResponseException carries its response
 	 */
 	private function repository(
 		?string $body = null,

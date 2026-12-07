@@ -66,10 +66,14 @@ const PANE_NAMES = {
 	epivigila: () => t('epidemiologia', 'EPIVIGILA'),
 }
 
-/** Thunks rather than plain strings: `t()` needs the l10n bundle loaded. An
+/**
+ * Thunks rather than plain strings: `t()` needs the l10n bundle loaded. An
  * unknown id answers undefined (F2) — the registry has no entry for it, and
  * crashing mid-render over a typo'd id is the caller's fault, named as such
- * by the unit pin. */
+ * by the unit pin.
+ *
+ * @param id
+ */
 export function paneName(id) {
 	return PANE_NAMES[id]?.()
 }

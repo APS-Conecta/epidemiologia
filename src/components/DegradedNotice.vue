@@ -18,8 +18,8 @@
 </template>
 
 <script setup>
-import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { t } from '@nextcloud/l10n'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { degradedText } from '../pure.js'
 
 defineProps({

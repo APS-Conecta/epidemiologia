@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PANES, PANE_IDS, paneName } from '../../src/panes.js'
+import { PANE_IDS, paneName, PANES } from '../../src/panes.js'
 
 /** A repo file as text — the other side of a contract this module cannot import. */
 const text = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
@@ -24,8 +24,14 @@ describe('the registry (L3-18)', () => {
 	it('holds ten panes in navigation order', () => {
 		expect(PANE_IDS).toEqual([
 			'inicio',
-			'alertas', 'epi', 'tablero', 'epivigila',
-			'informe', 'anamed', 'farmacovigilancia', 'cosmeticos',
+			'alertas',
+			'epi',
+			'tablero',
+			'epivigila',
+			'informe',
+			'anamed',
+			'farmacovigilancia',
+			'cosmeticos',
 			'ops',
 		])
 	})

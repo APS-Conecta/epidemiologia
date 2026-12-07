@@ -176,4 +176,3 @@ class InformeControllerTest extends TestCase {
 		self::assertStringContainsString('does not match its hash', $warnings[0]['message']);
 	}
 }
-

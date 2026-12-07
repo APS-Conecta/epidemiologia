@@ -9,10 +9,10 @@
  * costs milliseconds.
  */
 import { describe, expect, it } from 'vitest'
+import { PANES } from '../../src/panes.js'
+import { countText, degradedText, emptyText, fecha, FUENTES, mes, monthOptions, tally, tipoOptions, yearOptions } from '../../src/pure.js'
 import * as stateExports from '../../src/state.js'
 import { reports, source } from '../../src/state.js'
-import { countText, degradedText, emptyText, fecha, mes, monthOptions, tally, tipoOptions, yearOptions, FUENTES } from '../../src/pure.js'
-import { PANES } from '../../src/panes.js'
 
 /**
  * Shaped like what the alert panes actually held: MINSAL carries year/month, the

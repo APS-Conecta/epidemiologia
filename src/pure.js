@@ -98,6 +98,10 @@ let cachedMonthFormatterLocale
 let cachedMonthFormatter
 
 // Caches Intl.DateTimeFormat instances to avoid expensive repeated construction on every format call
+/**
+ *
+ * @param locale
+ */
 function getDateFormatter(locale) {
 	if (!cachedDateFormatter || cachedDateFormatterLocale !== locale) {
 		cachedDateFormatterLocale = locale
@@ -106,6 +110,10 @@ function getDateFormatter(locale) {
 	return cachedDateFormatter
 }
 
+/**
+ *
+ * @param locale
+ */
 function getMonthFormatter(locale) {
 	if (!cachedMonthFormatter || cachedMonthFormatterLocale !== locale) {
 		cachedMonthFormatterLocale = locale
@@ -114,6 +122,10 @@ function getMonthFormatter(locale) {
 	return cachedMonthFormatter
 }
 
+/**
+ *
+ * @param iso
+ */
 export function fecha(iso) {
 	return /^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')
 		? getDateFormatter(getCanonicalLocale()).format(new Date(iso + 'T00:00:00'))
@@ -129,6 +141,8 @@ export function fecha(iso) {
  * format, and the day is never rendered.
  *
  * `2026-07` reaching a clinician was the defect this replaces: that is a sort key.
+ *
+ * @param monthKey
  */
 export function mes(monthKey) {
 	if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) {
@@ -148,6 +162,8 @@ export function mes(monthKey) {
  *
  * "contactar con", not "contactar a": the article differs between "MINSAL" and
  * "el ISP", and one sentence that works for both beats two that drift.
+ *
+ * @param fuente
  */
 export function degradedText(fuente) {
 	return t('epidemiologia', 'No hemos podido contactar con {fuente}, así que esta lista puede estar incompleta.', { fuente })
@@ -163,6 +179,8 @@ export function degradedText(fuente) {
  *
  * "Las categorías del ISP", never "Sus categorías": the reader has no categories, so the
  * possessive named something that did not exist.
+ *
+ * @param fuente
  */
 export function emptyText(fuente) {
 	// The sentence opens with the name, and FUENTES names "el ISP" and "la OPS/OMS"
@@ -180,6 +198,10 @@ export function emptyText(fuente) {
  * claim the pane's empty states already refuse, made in the toolbar instead. A last
  * copy served degraded still counts what it holds, and a fuente that answered zero
  * says zero.
+ *
+ * @param fuente
+ * @param feed
+ * @param shown
  */
 export function countText(fuente, feed, shown) {
 	const total = feed.items.length
@@ -199,6 +221,9 @@ export function countText(fuente, feed, shown) {
  * publishing disappears on its own. Shared because the alertas pane builds its
  * año and mes menus this way, and writing it twice is how two panes' filters
  * drifted apart in the first place.
+ *
+ * @param items
+ * @param key
  */
 export function tally(items, key) {
 	const counts = new Map()
@@ -212,7 +237,12 @@ export function tally(items, key) {
 	return [...counts.entries()].map(([id, count]) => ({ id, count }))
 }
 
-/** Ids are `2026` and `2026-07`, so string order is date order. */
+/**
+ * Ids are `2026` and `2026-07`, so string order is date order.
+ *
+ * @param a
+ * @param b
+ */
 const newestFirst = (a, b) => b.id.localeCompare(a.id)
 
 /**

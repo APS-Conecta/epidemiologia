@@ -1,5 +1,5 @@
 <template>
-	<NcContent app-name="epidemiologia">
+	<NcContent appName="epidemiologia">
 		<!--
 			aria-label, because the library warns without it and Files sets one
 			("Archivos"). Measured on the instance in #26: ours was null, which is
@@ -24,7 +24,8 @@
 				records the cost: a screen-reader user loses H-key jumping between groups.
 			-->
 			<NcAppNavigationList :aria-label="t('epidemiologia', 'Vistas')">
-				<NcAppNavigationItem v-for="pane in top"
+				<NcAppNavigationItem
+					v-for="pane in top"
 					:key="pane.id"
 					:name="pane.name"
 					:active="current === pane.id"
@@ -37,9 +38,10 @@
 
 			<!-- The registry's 'minsal' group, rendered under one caption because
 			     the rows share a publisher (ADR-0008) — see src/panes.js. -->
-			<NcAppNavigationList :aria-labelledby="'epi-nav-minsal'">
-				<NcAppNavigationCaption :name="FUENTES.minsal.caption" heading-id="epi-nav-minsal" />
-				<NcAppNavigationItem v-for="pane in minsal"
+			<NcAppNavigationList aria-labelledby="epi-nav-minsal">
+				<NcAppNavigationCaption :name="FUENTES.minsal.caption" headingId="epi-nav-minsal" />
+				<NcAppNavigationItem
+					v-for="pane in minsal"
 					:key="pane.id"
 					:name="pane.name"
 					:active="current === pane.id"
@@ -62,9 +64,10 @@
 			     say, at every viewport: a new row is exactly the kind of thing a
 			     comment cannot notice, and the last number written here (538px in
 			     682px at 360×740, 2026-08-05) measured a different set of rows. -->
-			<NcAppNavigationList :aria-labelledby="'epi-nav-isp'">
-				<NcAppNavigationCaption :name="FUENTES.isp.caption" heading-id="epi-nav-isp" />
-				<NcAppNavigationItem v-for="pane in isp"
+			<NcAppNavigationList aria-labelledby="epi-nav-isp">
+				<NcAppNavigationCaption :name="FUENTES.isp.caption" headingId="epi-nav-isp" />
+				<NcAppNavigationItem
+					v-for="pane in isp"
 					:key="pane.id"
 					:name="pane.name"
 					:active="current === pane.id"
@@ -78,9 +81,10 @@
 			<!-- The OPS/OMS: the third publisher, under a caption of its own like the
 			     two above (ADR-0008) and written out the same way. Its one row names
 			     what the list holds; the caption names whose it is. -->
-			<NcAppNavigationList :aria-labelledby="'epi-nav-ops'">
-				<NcAppNavigationCaption :name="FUENTES.ops.caption" heading-id="epi-nav-ops" />
-				<NcAppNavigationItem v-for="pane in ops"
+			<NcAppNavigationList aria-labelledby="epi-nav-ops">
+				<NcAppNavigationCaption :name="FUENTES.ops.caption" headingId="epi-nav-ops" />
+				<NcAppNavigationItem
+					v-for="pane in ops"
 					:key="pane.id"
 					:name="pane.name"
 					:active="current === pane.id"
@@ -117,7 +121,7 @@
 			</template>
 		</NcAppNavigation>
 
-		<NcAppContent :page-heading="t('epidemiologia', 'Epidemiología')">
+		<NcAppContent :pageHeading="t('epidemiologia', 'Epidemiología')">
 			<div class="epi">
 				<!--
 					v-show, never v-if — the tablero pane holds an iframe whose Power BI
@@ -136,7 +140,8 @@
 					directive lands on its root <section> — an element — and works. Each
 					pane component must keep exactly one element root for this to hold.
 				-->
-				<ErrorBoundary v-for="pane in paneComponents"
+				<ErrorBoundary
+					v-for="pane in paneComponents"
 					:key="pane.id">
 					<!-- `mounted` bound IN-TEMPLATE, not through a v-bind object
 					     (F5): nested refs are not unwrapped in v-bind objects,
@@ -145,7 +150,8 @@
 					     `tableroSeen` here. `pane` tells the six alert sectors
 					     apart, all one AlertsPane; undefined, like `mounted`,
 					     renders no attribute on the panes that take neither. -->
-					<component :is="pane.component"
+					<component
+						:is="pane.component"
 						v-show="current === pane.id"
 						:pane="pane.sector ? pane.id : undefined"
 						:mounted="pane.id === 'tablero' ? tableroSeen : undefined"
@@ -157,6 +163,7 @@
 </template>
 
 <script setup>
+import { t } from '@nextcloud/l10n'
 import { markRaw, ref, watch } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
@@ -164,7 +171,6 @@ import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCap
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcAppNavigationList from '@nextcloud/vue/components/NcAppNavigationList'
 import NcContent from '@nextcloud/vue/components/NcContent'
-import { t } from '@nextcloud/l10n'
 import Alert from 'vue-material-design-icons/Alert.vue'
 import ChartBellCurve from 'vue-material-design-icons/ChartBellCurve.vue'
 import ChartBox from 'vue-material-design-icons/ChartBox.vue'
@@ -175,14 +181,14 @@ import Lipstick from 'vue-material-design-icons/Lipstick.vue'
 import Pill from 'vue-material-design-icons/Pill.vue'
 import ShieldAccount from 'vue-material-design-icons/ShieldAccount.vue'
 import Virus from 'vue-material-design-icons/Virus.vue'
-import { PANES, paneName } from './panes.js'
-import { FUENTES } from './pure.js'
+import AlertsPane from './components/AlertsPane.vue'
+import EpivigilaPane from './components/EpivigilaPane.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import InicioPane from './components/InicioPane.vue'
-import AlertsPane from './components/AlertsPane.vue'
 import ReportPane from './components/ReportPane.vue'
 import TableroPane from './components/TableroPane.vue'
-import EpivigilaPane from './components/EpivigilaPane.vue'
+import { paneName, PANES } from './panes.js'
+import { FUENTES } from './pure.js'
 
 const current = ref('inicio')
 
@@ -269,6 +275,8 @@ const paneComponents = PANES.map((p) => ({
  * navigation-owned filter state. Every pane is whole by construction now, so
  * the handler is a plain assignment — and the property it guarded needs no
  * guard: there is nothing left to clear.
+ *
+ * @param pane
  */
 function open(pane) {
 	current.value = pane

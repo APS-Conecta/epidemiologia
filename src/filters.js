@@ -1,3 +1,4 @@
+import { t } from '@nextcloud/l10n'
 /**
  * The filter pair the alertas pane carries, as a composable.
  *
@@ -13,7 +14,6 @@
  * consult before adding the jsdom dependency both of those files exist to refuse.
  */
 import { computed, ref, watch } from 'vue'
-import { t } from '@nextcloud/l10n'
 import { fold, monthOptions, yearOptions } from './pure.js'
 
 /**
@@ -35,6 +35,9 @@ import { fold, monthOptions, yearOptions } from './pure.js'
  *
  * @param {Array} items - the fuente's items, loaded once and never mutated
  * @param {object} accessors - `yearOf`, `monthOf` and `textOf`, each taking one item
+ * @param accessors.yearOf
+ * @param accessors.monthOf
+ * @param accessors.textOf
  * @return {object} `{ query, year, month, years, months, matches }`
  */
 export function useFilters(items, { yearOf, monthOf, textOf }) {

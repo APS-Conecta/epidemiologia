@@ -10,13 +10,13 @@
 <template>
 	<template v-if="fetchedAt">
 		· {{ t('epidemiologia', 'leído') }}
-		<NcDateTime :timestamp="fetchedAt * 1000" relative-time="long" />
+		<NcDateTime :timestamp="fetchedAt * 1000" relativeTime="long" />
 	</template>
 </template>
 
 <script setup>
-import NcDateTime from '@nextcloud/vue/components/NcDateTime'
 import { t } from '@nextcloud/l10n'
+import NcDateTime from '@nextcloud/vue/components/NcDateTime'
 
 defineProps({
 	/** Epoch seconds, the wire's unit — the component multiplies once, here. */

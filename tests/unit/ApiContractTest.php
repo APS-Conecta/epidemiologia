@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace OCA\Epidemiologia\Tests\Unit;
 
 use OCA\Epidemiologia\Service\AlertRepository;
-use OCA\Epidemiologia\Service\Sources;
 use OCA\Epidemiologia\Service\IspReportRepository;
+use OCA\Epidemiologia\Service\Sources;
 use PHPUnit\Framework\TestCase;
 
 /**

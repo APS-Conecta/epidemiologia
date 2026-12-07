@@ -8,7 +8,7 @@
 	why the alert panes spent 200px before their first row.
 -->
 <template>
-	<NcActions :menu-name="menuName">
+	<NcActions :menuName="menuName">
 		<!--
 			An icon, because NcActions' default is the three-dot overflow glyph, which
 			says "more actions" rather than "filter" — Files gives each of its filters
@@ -28,10 +28,11 @@
 			ANY is a sentinel because a radio group cannot carry null: `value` defaults to
 			'' and an omitted model-value would match it by accident.
 		-->
-		<NcActionRadio :name="radioName"
-			:model-value="modelValue ?? ANY"
+		<NcActionRadio
+			:name="radioName"
+			:modelValue="modelValue ?? ANY"
 			:value="ANY"
-			@update:model-value="$emit('update:modelValue', null)">
+			@update:modelValue="$emit('update:modelValue', null)">
 			{{ anyLabel }}
 		</NcActionRadio>
 
@@ -47,12 +48,13 @@
 				parens, just a menu that had never once shown a number. Anything that
 				has to appear here goes into `optionText`, as one string.
 			-->
-		<NcActionRadio v-for="option in options"
+		<NcActionRadio
+			v-for="option in options"
 			:key="option.id"
 			:name="radioName"
-			:model-value="modelValue ?? ANY"
+			:modelValue="modelValue ?? ANY"
 			:value="option.id"
-			@update:model-value="$emit('update:modelValue', option.id)">
+			@update:modelValue="$emit('update:modelValue', option.id)">
 			{{ optionText(option) }}
 		</NcActionRadio>
 	</NcActions>
@@ -91,9 +93,11 @@ const ANY = '\u0000any'
  * @param {object} option - One entry of `options`.
  * @return {string} Its menu label.
  */
-const optionText = (option) => (option.count
-	? `${option.label} (${option.count})`
-	: option.label)
+function optionText(option) {
+	return option.count
+		? `${option.label} (${option.count})`
+		: option.label
+}
 
 /** The button carries the current choice, so a glance at the row says what is filtered. */
 const menuName = computed(() => {

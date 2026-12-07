@@ -17,40 +17,44 @@
 
 		<DegradedNotice v-if="feed.degraded" :source="fuente.name" :url="SITIOS[sector.source]" />
 
-		<FilterBar :query="query"
+		<FilterBar
+			:query="query"
 			:count="countLabel"
-			:fetched-at="feed.fetched_at"
+			:fetchedAt="feed.fetched_at"
 			:active="activeFilters"
 			@update:query="query = $event"
 			@clear="clearFilter">
-			<FilterMenu :label="t('epidemiologia', 'Año')"
-				:radio-name="`${pane}-year`"
-				:any-label="t('epidemiologia', 'Todos los años')"
+			<FilterMenu
+				:label="t('epidemiologia', 'Año')"
+				:radioName="`${pane}-year`"
+				:anyLabel="t('epidemiologia', 'Todos los años')"
 				:options="years"
-				:model-value="year"
-				@update:model-value="year = $event">
+				:modelValue="year"
+				@update:modelValue="year = $event">
 				<template #icon>
 					<CalendarRange :size="18" />
 				</template>
 			</FilterMenu>
-			<FilterMenu :label="t('epidemiologia', 'Mes')"
-				:radio-name="`${pane}-month`"
-				:any-label="t('epidemiologia', 'Todos los meses')"
+			<FilterMenu
+				:label="t('epidemiologia', 'Mes')"
+				:radioName="`${pane}-month`"
+				:anyLabel="t('epidemiologia', 'Todos los meses')"
 				:options="months"
-				:model-value="month"
-				@update:model-value="month = $event">
+				:modelValue="month"
+				@update:modelValue="month = $event">
 				<template #icon>
 					<CalendarMonthOutline :size="18" />
 				</template>
 			</FilterMenu>
 			<!-- Drawn only where the items carry a tipo — the OPS/OMS list, today. -->
-			<FilterMenu v-if="tipos.length"
+			<FilterMenu
+				v-if="tipos.length"
 				:label="t('epidemiologia', 'Tipo')"
-				:radio-name="`${pane}-tipo`"
-				:any-label="t('epidemiologia', 'Todos los tipos')"
+				:radioName="`${pane}-tipo`"
+				:anyLabel="t('epidemiologia', 'Todos los tipos')"
 				:options="tipos"
-				:model-value="tipo"
-				@update:model-value="tipo = $event">
+				:modelValue="tipo"
+				@update:modelValue="tipo = $event">
 				<template #icon>
 					<ShapeOutline :size="18" />
 				</template>
@@ -60,7 +64,8 @@
 		<!-- 75 rows is ~600 DOM nodes, rendered once from initial state with no
 		     images. Virtualising that would be a liability, not an optimisation. -->
 		<ul v-if="shown.length" class="epi-list">
-			<AlertRow v-for="alert in shown"
+			<AlertRow
+				v-for="alert in shown"
 				:key="alert.url"
 				:title="alert.title"
 				:url="alert.url">
@@ -82,14 +87,16 @@
 			alertas" beside it would be the claim L3-14 exists to refuse — and the state
 			four sectors are in from a datacentre. layout.mjs check 11 holds it.
 		-->
-		<NcEmptyContent v-else-if="feed.items.length"
+		<NcEmptyContent
+			v-else-if="feed.items.length"
 			:name="t('epidemiologia', 'Sin coincidencias')"
 			:description="t('epidemiologia', 'Nada en esta lista coincide con esos filtros.')">
 			<template #icon>
 				<Magnify :size="20" />
 			</template>
 		</NcEmptyContent>
-		<NcEmptyContent v-else-if="!feed.degraded"
+		<NcEmptyContent
+			v-else-if="!feed.degraded"
 			:name="t('epidemiologia', 'Sin alertas')"
 			:description="emptyText(fuente.name)">
 			<template #icon>
@@ -100,22 +107,22 @@
 </template>
 
 <script setup>
+import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
-import { t } from '@nextcloud/l10n'
-import Magnify from 'vue-material-design-icons/Magnify.vue'
 import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline.vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
+import Magnify from 'vue-material-design-icons/Magnify.vue'
 import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
 import AlertRow from './AlertRow.vue'
+import DegradedNotice from './DegradedNotice.vue'
 import FilterBar from './FilterBar.vue'
 import FilterMenu from './FilterMenu.vue'
 import PaneHeader from './PaneHeader.vue'
-import DegradedNotice from './DegradedNotice.vue'
-import { PANES, paneName } from '../panes.js'
-import { source } from '../state.js'
-import { countText, emptyText, fecha, mes, tipoOptions, FUENTES, SITIOS } from '../pure.js'
 import { useFilters } from '../filters.js'
+import { paneName, PANES } from '../panes.js'
+import { countText, emptyText, fecha, FUENTES, mes, SITIOS, tipoOptions } from '../pure.js'
+import { source } from '../state.js'
 
 const props = defineProps({
 	/** The registry id of the sector this instance shows (src/panes.js). */
