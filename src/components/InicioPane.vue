@@ -304,10 +304,11 @@ const tiles = PANES.filter((pane) => pane.source).map((pane) => {
 /* Measured on core's own Dashboard, the closest thing to this pane in Nextcloud:
    20px / 700 / no transform / -0.3px / --color-main-text. Ours was 13px, weight
    600, UPPERCASE, +0.65px and maxcontrast grey — the opposite on all four axes,
-   which left the alert text outweighing the label that named it. */
+   which left the alert text outweighing the label that named it. The 20px is
+   written as 4/3 of --default-font-size, 15px in Nextcloud's default theme. */
 .epi-card__title {
 	margin: 0;
-	font-size: 20px;
+	font-size: calc(var(--default-font-size) * 4 / 3);
 	font-weight: 700;
 	letter-spacing: -0.3px;
 	color: var(--color-main-text);

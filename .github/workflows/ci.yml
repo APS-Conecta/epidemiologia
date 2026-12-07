@@ -1,4 +1,4 @@
-# The two checks a machine can make without a provisioned instance (#39).
+# The three checks a machine can make without a provisioned instance (#39).
 #
 # Everything here used to be run by hand, on every change, forever — and the one
 # guarding that the shipped bundle matches src/ SKIPPED ITSELF whenever
@@ -62,6 +62,13 @@ jobs:
         env:
           NEXTCLOUD_ROOT: /usr/src/nextcloud
         run: php tools/phpunit.phar
+
+  # The org's shared style check over the whole app (APS-Conecta/gestion-aio#158). What it refuses is
+  # listed in the header of style-check.yml at the pinned commit, which asks for the pin by commit SHA.
+  style:
+    uses: APS-Conecta/.github/.github/workflows/style-check.yml@03da17339fc00acc905379dc9afc27f1a44f4060 # 2026-12-07
+    permissions:
+      contents: read
 
   frontend:
     name: Frontend unit tests

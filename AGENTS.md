@@ -39,7 +39,8 @@ Domain docs, the issue tracker and the triage labels: [`docs/agents/README.md`](
   route, controller action (an OpenAPI operation id) or API field.
 - **Threat model:** read `docs/threat-model.md` before any security work.
 - **Gate before opening a PR** — what `ci.yml` and `release.yml` run. This repo uses **npm**, not pnpm:
-  `npm ci && npm test`; `npm run build` still produces the `js/` and `css/` a clone needs to run —
+  `npm ci && npm test`; the org's shared style check at the commit the `style` job of
+  `.github/workflows/ci.yml` pins; `npm run build` still produces the `js/` and `css/` a clone needs to run —
   there is no committed bundle to keep current any more, and the release workflow builds and packs
   on every pull request; PHPUnit 11 in the instance image — `curl -sSLf -o tools/phpunit.phar https://phar.phpunit.de/phpunit-11.phar`, then
   `docker run --rm --entrypoint "" -e NEXTCLOUD_ROOT=/usr/src/nextcloud -v "$PWD":/app -w /app nextcloud:34-apache php tools/phpunit.phar`.

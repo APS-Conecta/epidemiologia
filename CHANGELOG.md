@@ -10,6 +10,8 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **Shared style check (#174):** CI runs the org's shared style check over the whole app, pinned by
+  commit SHA; Inicio's tile titles size from `--default-font-size` instead of a fixed 20px.
 - **Dependency refresh (lockfile only):** 15 vulnerable packages floated to patched in-range
   versions (dompurify, axios, vue, vitest, vite, among others), clearing every actionable
   Dependabot alert; the 7 remaining low-severity alerts are upstream-blocked in
