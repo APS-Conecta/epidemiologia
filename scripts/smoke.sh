@@ -140,7 +140,7 @@ named="$(web -H "$OCSH" "$OCS/sources?format=json&source=reports")"
 expect "$named" '"reports"' \
 	"?source= returns the asked source" \
 	"?source= did not return the asked source"
-if printf '%s' "$named" | grep -q '"alerts"'; then
+if grep -q '"alerts"' <<<"$named"; then
 	fail "?source=reports also returned the other sources — the parameter is being ignored"
 else
 	pass "?source= excludes the sources that were not asked for"

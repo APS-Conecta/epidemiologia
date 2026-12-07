@@ -69,7 +69,9 @@ const INSPECT = (paneIndex) => {
 	// hands the pane back to its own stylesheet. Forcing block measured a layout
 	// nobody sees — Inicio is a grid, and as a block its cards were never squeezed,
 	// so check 2 passed at 1366px while the lab drew text 87px past its cards.
-	panes.forEach((p, i) => { p.style.display = i === paneIndex ? '' : 'none' })
+	panes.forEach((p, i) => {
+		p.style.display = i === paneIndex ? '' : 'none'
+	})
 	const pane = panes[paneIndex]
 	const label = (pane.querySelector('h2, h1') || {}).textContent?.trim().slice(0, 24) ?? `pane ${paneIndex}`
 	const box = (e) => e.getBoundingClientRect()
@@ -253,7 +255,9 @@ const inspectMenus = async (page, paneIndex, empty) => {
 	const names = []
 	const menus = await page.evaluate((i) => {
 		const panes = [...document.querySelectorAll('.epi > section')]
-		panes.forEach((p, j) => { p.style.display = j === i ? '' : 'none' })
+		panes.forEach((p, j) => {
+			p.style.display = j === i ? '' : 'none'
+		})
 		return panes[i].querySelectorAll('.epi-bar .action-item button').length
 	}, paneIndex)
 
