@@ -6,6 +6,12 @@ back to it: MINSAL republished the in-force alerts elsewhere itself, and the inf
 republished at all. This records what was measured before either move, and what each move costs —
 because both costs are paid by a clinician, not by this app.
 
+**Amended 2026-12-08 (#183): where an administrator finds the chain check.** The command that
+re-derives the current intermediate's URL from the live leaf's AIA extension is in `certs/README.md`,
+under «It will need to be replaced». The procedure an administrator diagnosing an outage follows is
+the site's «Rotar el certificado del ISP» (APS-Conecta/documentation@c2c3760
+`desarrollo/epidemiologia.md:272`), on the page `README.md` links from «Documentación».
+
 ## The measurement: the previous source host is closed to everyone, deliberately
 
 **403 from five independent vantage points**, measured 2026-09-15: this VPS (AS47583), a second and
