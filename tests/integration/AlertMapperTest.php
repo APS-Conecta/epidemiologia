@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Epidemiologia\Tests\Integration;
 
+use OC\DB\Exceptions\DbalException;
 use OCA\Epidemiologia\Db\Alert;
 use OCA\Epidemiologia\Db\AlertMapper;
-use OC\DB\Exceptions\DbalException;
 
 /**
  * The alert fuentes' sets — replaceSet()'s transaction is the whole safety

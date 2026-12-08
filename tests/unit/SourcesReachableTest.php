@@ -10,9 +10,9 @@ namespace OCA\Epidemiologia\Tests\Unit;
 use OCA\Epidemiologia\Service\AlertRepository;
 use OCA\Epidemiologia\Service\IspReportRepository;
 use OCA\Epidemiologia\Service\ProbeRecord;
-use OCP\AppFramework\Utility\ITimeFactory;
 use OCA\Epidemiologia\Service\Sources;
 use OCA\Epidemiologia\SetupCheck\SourcesReachable;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\SetupCheck\SetupResult;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -238,6 +238,5 @@ class SourcesReachableTest extends TestCase {
 
 		return new ProbeRecord($this->appConfig(), $time);
 	}
-
 
 }

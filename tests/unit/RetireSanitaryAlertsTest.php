@@ -61,9 +61,9 @@ class RetireSanitaryAlertsTest extends TestCase {
 
 		$this->runStep();
 		self::assertSame(
-				['Epidemiología: wiped the retired sanitary_alerts probe residue'],
-				$this->said,
-			);
+			['Epidemiología: wiped the retired sanitary_alerts probe residue'],
+			$this->said,
+		);
 
 		$this->runStep();
 		self::assertSame([], $this->config, 'nothing was re-created by the second run');

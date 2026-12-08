@@ -22,7 +22,8 @@
 	MINSAL is unreachable when MINSAL is fine.
 -->
 <template>
-	<NcEmptyContent v-if="error"
+	<NcEmptyContent
+		v-if="error"
 		:name="t('epidemiologia', 'No pudimos mostrar esta sección')"
 		:description="t('epidemiologia', 'Algo falló al dibujar esta página. Recargar suele resolverlo.')">
 		<template #icon>
@@ -33,9 +34,9 @@
 </template>
 
 <script setup>
+import { t } from '@nextcloud/l10n'
 import { onErrorCaptured, ref } from 'vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
-import { t } from '@nextcloud/l10n'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 
 const error = ref(null)

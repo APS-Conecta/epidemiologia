@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Epidemiologia\Tests\Integration;
 
+use OC\DB\Exceptions\DbalException;
 use OCA\Epidemiologia\Db\Report;
 use OCA\Epidemiologia\Db\ReportMapper;
-use OC\DB\Exceptions\DbalException;
 
 /**
  * The (year, se) series behind the informes pane — the mapper's own branches,

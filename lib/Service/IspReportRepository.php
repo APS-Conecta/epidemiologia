@@ -303,7 +303,7 @@ class IspReportRepository {
 	public function get(): array {
 		$stored = $this->stored();
 
-		if ($stored !== null && $stored['fetched_at'] + self::FRESH_FOR > $this->time->getTime()) {
+		if ($stored !== null && $this->time->getTime() < $stored['fetched_at'] + self::FRESH_FOR) {
 			return $this->present($stored, false);
 		}
 

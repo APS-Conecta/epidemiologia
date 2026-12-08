@@ -27,4 +27,3 @@ return [
 		['name' => 'informe#show', 'url' => '/informe/{year}/{semana}', 'verb' => 'GET'],
 	],
 ];
-

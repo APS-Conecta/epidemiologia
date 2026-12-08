@@ -29,7 +29,10 @@
 		</NcNoteCard>
 
 		<div class="epi-links">
-			<NcButton variant="primary" href="https://epivigila.minsal.cl/" target="_blank"
+			<NcButton
+				variant="primary"
+				href="https://epivigila.minsal.cl/"
+				target="_blank"
 				rel="noopener noreferrer">
 				<template #icon>
 					<OpenInNew :size="20" />
@@ -45,9 +48,9 @@
 </template>
 
 <script setup>
+import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
-import { t } from '@nextcloud/l10n'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import PaneHeader from './PaneHeader.vue'
 import { paneName } from '../panes.js'

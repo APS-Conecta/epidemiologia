@@ -10,7 +10,7 @@
 //
 // Usage: EPI_TOKEN=<token> node scripts/layout.mjs <base-url> <user>
 import { chromium } from 'playwright'
-import { PANES, PANE_IDS } from '../src/panes.js'
+import { PANE_IDS, PANES } from '../src/panes.js'
 
 // The token comes through the ENVIRONMENT, not argv. A command line is readable from
 // /proc/*/cmdline by any local user for as long as the run lasts, and this one holds a
@@ -36,7 +36,12 @@ const VIEWPORTS = [
 
 let failures = 0
 const pass = (m) => console.log(`    \x1b[32mok\x1b[0m    ${m}`)
-const fail = (m, detail = []) => {
+/**
+ *
+ * @param m
+ * @param detail
+ */
+function fail(m, detail = []) {
 	console.log(`    \x1b[31mFAIL\x1b[0m  ${m}`)
 	detail.forEach((d) => console.log(`          ${d}`))
 	failures++
@@ -62,14 +67,18 @@ const skip = (m) => console.log(`    \x1b[33m--\x1b[0m    ${m}`)
  * same #6b6b6b, underline transparent — with cursor:pointer the only difference.
  * That is invisible until the pointer is already on it, and on a touch screen it
  * is never visible at all. Nothing was overflowing, overlapping or collapsed.
+ *
+ * @param paneIndex
  */
-const INSPECT = (paneIndex) => {
+function INSPECT(paneIndex) {
 	const panes = [...document.querySelectorAll('.epi > section')]
 	// '' and not 'block': v-show hides with an inline display:none, and clearing it
 	// hands the pane back to its own stylesheet. Forcing block measured a layout
 	// nobody sees — Inicio is a grid, and as a block its cards were never squeezed,
 	// so check 2 passed at 1366px while the lab drew text 87px past its cards.
-	panes.forEach((p, i) => { p.style.display = i === paneIndex ? '' : 'none' })
+	panes.forEach((p, i) => {
+		p.style.display = i === paneIndex ? '' : 'none'
+	})
 	const pane = panes[paneIndex]
 	const label = (pane.querySelector('h2, h1') || {}).textContent?.trim().slice(0, 24) ?? `pane ${paneIndex}`
 	const box = (e) => e.getBoundingClientRect()
@@ -146,8 +155,13 @@ const INSPECT = (paneIndex) => {
 			? 'none'
 			: s.textDecorationLine
 		return [
-			s.fontSize, s.fontWeight, s.fontStyle, s.color, decoration,
-			s.backgroundColor, s.textTransform,
+			s.fontSize,
+			s.fontWeight,
+			s.fontStyle,
+			s.color,
+			decoration,
+			s.backgroundColor,
+			s.textTransform,
 			s.borderTopStyle === 'none' ? 'no-border' : s.borderTopWidth + s.borderTopStyle,
 		].join(' · ')
 	}
@@ -248,12 +262,14 @@ const INSPECT = (paneIndex) => {
  * @return {Promise<{complaints: string[], names: string[]}>} One complaint per option
  *   that shows no count, and the radio names its menus render (check 10's input).
  */
-const inspectMenus = async (page, paneIndex, empty) => {
+async function inspectMenus(page, paneIndex, empty) {
 	const complaints = []
 	const names = []
 	const menus = await page.evaluate((i) => {
 		const panes = [...document.querySelectorAll('.epi > section')]
-		panes.forEach((p, j) => { p.style.display = j === i ? '' : 'none' })
+		panes.forEach((p, j) => {
+			p.style.display = j === i ? '' : 'none'
+		})
 		return panes[i].querySelectorAll('.epi-bar .action-item button').length
 	}, paneIndex)
 
@@ -400,20 +416,22 @@ const inspectMenus = async (page, paneIndex, empty) => {
  * @param {string} fuente - The payload key, as Service/Sources.php spells it.
  * @return {Promise<{degraded: boolean, empty: boolean}>} The two facts.
  */
-const fuenteState = (page, fuente) => page.evaluate((key) => {
-	try {
-		const source = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))[key]
-		if (source === undefined) {
-			return { degraded: true, empty: true }
+function fuenteState(page, fuente) {
+	return page.evaluate((key) => {
+		try {
+			const source = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))[key]
+			if (source === undefined) {
+				return { degraded: true, empty: true }
+			}
+			return {
+				degraded: source.degraded === true,
+				empty: Array.isArray(source.items) && source.items.length === 0,
+			}
+		} catch {
+			return { degraded: false, empty: false }
 		}
-		return {
-			degraded: source.degraded === true,
-			empty: Array.isArray(source.items) && source.items.length === 0,
-		}
-	} catch {
-		return { degraded: false, empty: false }
-	}
-}, fuente)
+	}, fuente)
+}
 
 /**
  * Check 12, Inicio's hero board, which needs clicks and a page as the app left it.
@@ -433,7 +451,7 @@ const fuenteState = (page, fuente) => page.evaluate((key) => {
  * @param {import('playwright').Page} page - A freshly loaded page, v-show untouched.
  * @return {Promise<string[]>} One complaint per way the board is wrong.
  */
-const inspectBoard = async (page) => {
+async function inspectBoard(page) {
 	const sectors = PANES.filter((p) => p.source)
 	const board = await page.evaluate((keys) => {
 		let state = null

@@ -57,8 +57,6 @@ class ProbeJob extends TimedJob {
 	 */
 	private const NOTIFY_AT = [2, 7, 30];
 
-
-
 	public function __construct(
 		ITimeFactory $time,
 		private Sources $sources,

@@ -135,4 +135,3 @@ class InformeController extends Controller {
 		return sprintf(IspReportRepository::PAGE . 'semana-%s-%s/', $report->getSe(), $report->getYear());
 	}
 }
-

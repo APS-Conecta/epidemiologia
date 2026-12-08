@@ -20,7 +20,11 @@
 		<!-- The whole title, always — the only render since the split machinery
 		     retired with its last consumer (L7-02; the tags-carrying pane went
 		     with ADR-0016). Restorable from git when a tagged pane arrives. -->
-		<a class="epi-alert__title" :href="url" target="_blank" rel="noopener noreferrer">{{ title }}</a>
+		<a
+			class="epi-alert__title"
+			:href="url"
+			target="_blank"
+			rel="noopener noreferrer">{{ title }}</a>
 		<p v-if="$slots.meta" class="epi-alert__meta">
 			<slot name="meta" />
 		</p>
