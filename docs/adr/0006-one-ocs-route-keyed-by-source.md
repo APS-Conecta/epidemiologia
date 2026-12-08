@@ -30,6 +30,11 @@ ISP* is never merged with an *alerta vigente*.
   through this app are our cache, our parser, our degraded flag; a hardcoded Power BI URL has none.
 - **No `sinceIds`** as `dashboard` has: premature at an hour of cache freshness and a ~30 KB payload.
 
+**Amended 2026-12-08 (#185): where the restart is explained.** The site's «Trampas de la plataforma»
+says why a route added or changed by attribute needs a container restart for `CachingRouter`
+(APS-Conecta/documentation@c2c3760 `desarrollo/epidemiologia.md:309`); `README.md` links that page
+from «Documentación».
+
 ## Amendment — the route takes parameters (2026-08-05, #51)
 
 **Nothing above is withdrawn**; a call with no parameters answers as before, envelope for envelope.
