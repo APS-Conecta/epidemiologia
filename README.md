@@ -1,6 +1,6 @@
 # Epidemiología
 
-Información epidemiológica del MINSAL (alertas, IRAG, dashboard) — app Nextcloud 34 para el personal del CESFAM.
+Información epidemiológica que publican el MINSAL, el ISP y la OPS/OMS — app Nextcloud 34 para el personal del CESFAM.
 
 [![Estado de CI](https://github.com/APS-Conecta/epidemiologia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/APS-Conecta/epidemiologia/actions/workflows/ci.yml)
 [![Última versión](https://img.shields.io/github/v/release/APS-Conecta/epidemiologia)](https://github.com/APS-Conecta/epidemiologia/releases/latest)
