@@ -225,3 +225,8 @@ days 2, 7 and 30, and the setup check lists each. The search provider keeps its 
   `scripts/layout.mjs` run against the built bundle on a synthetic page; check 7 and the informe's
   width need Nextcloud's own CSS, so they are judged on an instance only ([`README.md`](../../README.md),
   *Development*).
+
+**Amended 2026-12-08 (#185): where the instance-only checks are described.** The site's
+«Pruebas y verificación manual» says that check 7 and the informe's width are judged on an instance
+only, and how checks 6, 10, 11 and 12 run without one (APS-Conecta/documentation@c2c3760
+`desarrollo/epidemiologia.md:318`); `README.md` links that page from «Documentación».
