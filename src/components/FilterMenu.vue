@@ -8,7 +8,7 @@
 	why the alert panes spent 200px before their first row.
 -->
 <template>
-	<NcActions :menuName="menuName">
+	<NcActions :menuName="menuName" variant="tertiary">
 		<!--
 			An icon, because NcActions' default is the three-dot overflow glyph, which
 			says "more actions" rather than "filter" — Files gives each of its filters

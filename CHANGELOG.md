@@ -10,6 +10,8 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **Filter menus (#180):** the alert panes' Año, Mes and Tipo buttons draw as tertiary buttons;
+  `scripts/layout.sh` asserts it at its three widths.
 - **Code style (#175):** one code style per language, checked by CI: Nextcloud's coding standard for PHP,
   Nextcloud's ESLint config for JS and Vue, and shellcheck for shell; one reformat that changes no behaviour.
 - **Shared style check (#174):** CI runs the org's shared style check over the whole app, pinned by
