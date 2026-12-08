@@ -1,6 +1,6 @@
 {
 	"name": "epidemiologia",
-	"version": "0.12.0",
+	"version": "0.12.1",
 	"private": true,
 	"description": "Alertas del MINSAL, del ISP y de la OPS/OMS, informe semanal de circulación de virus respiratorios del ISP y tablero nacional, dentro de Nextcloud",
 	"license": "AGPL-3.0-or-later",
