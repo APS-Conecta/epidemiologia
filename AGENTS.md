@@ -2,13 +2,10 @@
 
 Rules for any AI agent working in this repo. `CLAUDE.md` imports this file.
 
-**This repo is not nested.** It once cloned into `gestion/apps/epidemiologia`, a stack deleted at
-the cutover (instalador #53): the suite now installs this app from its signed release, and a clone
-is for development only. The suite's org-wide doctrine lives in the suite repository's `AGENTS.md`
-and `docs/adr/` (`APS-Conecta/instalador`), which is the parent context to re-read for
-organisation-wide rules.
+**This repo is not nested.** The suite installs this app from its signed release, and a clone is
+for development only.
 
-Cross-repo ADR citations are `repo#ADR-NNNN` (`territorio#ADR-0016`); in-repo citations stay bare. The org-wide decisions live as ADRs in the suite repository (`APS-Conecta/instalador`, `docs/adr/`); cross-app contracts are each app's OpenAPI surface, indexed on the documentation site.
+Cross-repo ADR citations are `repo#ADR-NNNN` (`territorio#ADR-0016`); in-repo citations stay bare. The org-wide decisions live as ADRs in the suite repository (`APS-Conecta/gestion-aio`, `docs/adr/`), the parent context to re-read for organisation-wide rules; cross-app contracts are each app's OpenAPI surface, indexed on the documentation site.
 
 **Language.** One line decides it: **Spanish is what a clinician reads. Everything else is English.**
 
@@ -22,10 +19,7 @@ Cross-repo ADR citations are `repo#ADR-NNNN` (`territorio#ADR-0016`); in-repo ci
 | `nextcloud.log` lines — every `LoggerInterface` message | **English** |
 
 **Commit messages and issue comments are English, from 2026-08-08.** They were Spanish, and
-everything up to that date stays Spanish — history is not rewritten. The carve-out went because it
-contradicted the paragraph above it: `gestion/AGENTS.md` puts commits in English, and *"nothing below
-replaces them"* is what makes nesting this repo inside that one work at all. Between a promise and an
-exception to it, the promise is the load-bearing sentence. Issue *bodies* written as specs were
+everything up to that date stays Spanish — history is not rewritten. Issue *bodies* written as specs were
 already English, as #1, #25 and #37 are.
 
 ## Agent skills

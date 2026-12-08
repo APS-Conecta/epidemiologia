@@ -1,13 +1,9 @@
 # The three checks a machine can make without a provisioned instance (#39).
 #
-# Everything here used to be run by hand, on every change, forever — and the one
-# guarding that the shipped bundle matches src/ SKIPPED ITSELF whenever
-# node_modules was absent, which is the state of a fresh clone. That is exactly
-# the machine a check like this should not trust a human to have set up. That
-# bundle check is gone with the committed bundle (instalador #34): js/ and css/ are
-# build output now, and the machine's check that the build happens at all — and
+# js/ and css/ are build output: the machine's check that the build happens at all — and
 # that it packs — is the release workflow, on every pull request
-# (.github/workflows/release.yml).
+# (.github/workflows/release.yml; the header of the shared workflow it pins,
+# APS-Conecta/.github `.github/workflows/app-release.yml`, says what a pull request runs).
 #
 # What is deliberately NOT here: the rest of scripts/smoke.sh. Those assertions
 # need a provisioned Nextcloud with the app enabled, an admin user and an app
