@@ -30,3 +30,8 @@ also a derivative work of a state document on our server, reopening issue #1's "
   the same Imagick extension already present.
 - Nothing here should call `Imagick` against a PDF; any check that "PDF support exists" must render a
   real file rather than trust `queryFormats`.
+
+**Amended 2026-12-08 (#184): the platform is the suite repository.** The platform decision above,
+and the reopening its first consequence names, belong to the suite repository,
+`APS-Conecta/gestion-aio`, whose `docs/adr/` holds the decisions that bind every app
+(APS-Conecta/documentation@c2c3760 `desarrollo/gestion-aio.md:5`, `desarrollo/documentation.md:39`).
