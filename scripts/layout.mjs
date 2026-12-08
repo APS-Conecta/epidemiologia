@@ -643,6 +643,29 @@ for (const { w, h } of VIEWPORTS) {
 		} else {
 			pass(`${id.padEnd(26)} unread, and not shown as empty`)
 		}
+
+		/*
+		 * 13. every filter menu's trigger is a tertiary button (#180).
+		 *
+		 * NcActions draws its trigger as its `variant` prop says, and as secondary when
+		 * that is unset and the menu has a menuName, which every FilterMenu has. Its root
+		 * names the variant it drew in an `action-item--<variant>` class. The roots are
+		 * the toolbar row's own children: an NcChip in the active-filter group is an
+		 * NcActions too.
+		 */
+		const triggers = await page.evaluate((i) => [...document.querySelectorAll('.epi > section')[i]
+			.querySelectorAll('.epi-bar__controls > .action-item')]
+			.map((menu) => ({
+				tertiary: menu.classList.contains('action-item--tertiary'),
+				secondary: menu.classList.contains('action-item--secondary'),
+				classes: menu.className,
+			})), paneIndex)
+		const notTertiary = triggers.filter((trigger) => !trigger.tertiary || trigger.secondary)
+		if (notTertiary.length > 0) {
+			fail(`${id} — a filter menu's trigger is not a tertiary button`, notTertiary.map((trigger) => `class="${trigger.classes}"`))
+		} else if (triggers.length > 0) {
+			pass(`${id.padEnd(26)} ${triggers.length} filter menus with a tertiary trigger`)
+		}
 	}
 }
 
