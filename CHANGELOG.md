@@ -10,16 +10,28 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+## [0.12.1] — 2026-12-08
+
 - **Filter menus (#180):** the alert panes' Año, Mes and Tipo buttons draw as tertiary buttons;
   `scripts/layout.sh` asserts it at its three widths.
-- **Code style (#175):** one code style per language, checked by CI: Nextcloud's coding standard for PHP,
-  Nextcloud's ESLint config for JS and Vue, and shellcheck for shell; one reformat that changes no behaviour.
+- **Code style (#175, #176):** one code style per language, checked by CI: Nextcloud's coding standard for PHP,
+  Nextcloud's ESLint config for JS and Vue, and shellcheck for shell; one reformat that changes no behaviour,
+  listed in `.git-blame-ignore-revs`; `src/aps/` carries aps-common's own reformat.
 - **Shared style check (#174):** CI runs the org's shared style check over the whole app, pinned by
   commit SHA; Inicio's tile titles size from `--default-font-size` instead of a fixed 20px.
 - **Dependency refresh (lockfile only):** 15 vulnerable packages floated to patched in-range
   versions (dompurify, axios, vue, vitest, vite, among others), clearing every actionable
   Dependabot alert; the 7 remaining low-severity alerts are upstream-blocked in
   `@nextcloud/vite-config` and accepted.
+- **Script container (#170):** the `scripts/` that reach the instance default `EPI_CONTAINER` to
+  `aps-conecta-nextcloud`.
+- **Documentation and release CI (#170, #171, #173, #186–#190):** the README opens with the Spanish
+  technical landing; the README, AGENTS.md and the ADRs cite the suite repository gestion-aio, and the
+  workflows and `.nextcloudignore` cite the shared workflow's header; ADR-0006, ADR-0014 and ADR-0017
+  point at `certs/README.md` and the documentation site's sections they cite; `certs/README.md` records
+  the 2026-10-29 chain re-check; `release.yml` pins the shared workflow that proves the release against
+  gestion-aio's `apps.pub`.
+
 ## [0.12.0] — 2026-10-24
 
 - **First signed release (0.12.0).** Releases are built and signed by the org's shared
