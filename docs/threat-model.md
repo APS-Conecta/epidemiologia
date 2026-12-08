@@ -11,7 +11,7 @@ work.*
 - **One copy of each ISP informe PDF**, in the app data folder `informes`
   (`lib/Service/IspReportRepository.php:210`), served by `/informe/{year}/{semana}`.
 - **No patient data.** The README says the app persists only what its publishers publish
-  (its *Qué es* section), and `CONTEXT.md:4` says "No patient data enters this context."
+  (its *Qué hace* section), and `CONTEXT.md:4` says "No patient data enters this context."
 
 ## What an attacker wants
 
