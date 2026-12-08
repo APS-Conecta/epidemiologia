@@ -653,17 +653,22 @@ for (const { w, h } of VIEWPORTS) {
 		 * the toolbar row's own children: an NcChip in the active-filter group is an
 		 * NcActions too.
 		 */
-		const triggers = await page.evaluate((i) => [...document.querySelectorAll('.epi > section')[i]
-			.querySelectorAll('.epi-bar__controls > .action-item')]
+		const menuRoots = '.epi-bar__controls > .action-item'
+		const triggers = await page.evaluate(({ i, selector }) => [...document.querySelectorAll('.epi > section')[i]
+			.querySelectorAll(selector)]
 			.map((menu) => ({
 				tertiary: menu.classList.contains('action-item--tertiary'),
 				secondary: menu.classList.contains('action-item--secondary'),
 				classes: menu.className,
-			})), paneIndex)
+			})), { i: paneIndex, selector: menuRoots })
 		const notTertiary = triggers.filter((trigger) => !trigger.tertiary || trigger.secondary)
-		if (notTertiary.length > 0) {
+		// No menu root is a failure: every sector's pane renders Año and Mes, so an
+		// empty match means the selector lost them, and a check of nothing held nothing.
+		if (triggers.length === 0) {
+			fail(`${id} — the toolbar row holds no filter menu`, [`${menuRoots} matched nothing`])
+		} else if (notTertiary.length > 0) {
 			fail(`${id} — a filter menu's trigger is not a tertiary button`, notTertiary.map((trigger) => `class="${trigger.classes}"`))
-		} else if (triggers.length > 0) {
+		} else {
 			pass(`${id.padEnd(26)} ${triggers.length} filter menus with a tertiary trigger`)
 		}
 	}
