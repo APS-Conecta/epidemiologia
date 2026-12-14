@@ -34,5 +34,6 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
   Never commit `*.map` or `node_modules/`.
 - Generated files: `openapi.json` comes from `scripts/openapi.sh`; `src/aps/`, aps-common's copy, changes only
   through `make aps-sync`.
-- UI text goes through `t('epidemiologia', '…')` and `$l->t('…')`.
+- UI text goes through `t('epidemiologia', '…')` / `n('epidemiologia', '…', '…', count)` and `$l->t('…')` /
+  `$l->n('…', '…', count)`.
 - `CHANGELOG.md`, `CONTEXT.md`, `docs/`, `scripts/` output and every `nextcloud.log` line are English.
