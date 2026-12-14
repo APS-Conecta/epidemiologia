@@ -10,6 +10,9 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **Agent rules (#194):** `AGENTS.md` opens with the org's shared block from `APS-Conecta/.github`, and
+  CI runs the org's agent rules check, pinned to the commit the block names.
+
 ## [0.12.1] — 2026-12-08
 
 - **Filter menus (#180):** the alert panes' Año, Mes and Tipo buttons draw as tertiary buttons;
