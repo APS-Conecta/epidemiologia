@@ -10,8 +10,16 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+## [0.12.2] — 2026-12-19
+
 - **Agent rules (#194):** `AGENTS.md` opens with the org's shared block from `APS-Conecta/.github`, and
   CI runs the org's agent rules check, pinned to the commit the block names.
+- **Search fold (#200):** the JS fold behind the filters and the search drops the combining marks and keeps
+  spacing marks such as `´` and `·`, as the PHP `Text::fold` does (aps-common#33), so a query finds a record in
+  the browser exactly when it finds it on the server; the shared fold corpus gains the two cases.
+- **Shared rules and code (#196, #197, #198, #202):** the agent rules block and the check's pin are rendered at
+  `APS-Conecta/.github@f55540f` (first `@1aad5d0`); `src/aps/` takes aps-common's docblock fixes (comments only),
+  then its new `dates.js` (`monthName`) and `compareText` in `filters.js`, unused here yet.
 
 ## [0.12.1] — 2026-12-08
 
