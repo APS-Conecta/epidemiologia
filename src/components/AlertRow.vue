@@ -1,8 +1,7 @@
 <!--
-	One row in a list of alerts, shared by the two panes that showed them until
-	the ISP's retired (ADR-0016).
+	One row in a list of alerts.
 
-	It exists because those two panes DIVERGED. The ISP pane rendered its own row
+	It exists because the ISP's and MINSAL's panes once DIVERGED. The ISP pane rendered its own row
 	so titles wrap; the MINSAL pane used NcListItem, which truncates its name to one
 	line no matter what — `one-line` does not gate it, the base rule carries nowrap,
 	and there is no `name` slot to render into. So at 360px the MINSAL pane showed
@@ -12,17 +11,15 @@
 	oficio number, the ISP after the product — which is the reasoning #35 already
 	recorded for one of them and this applies to both.
 
-	The meta line differs per pane, so it is a slot rather than a prop: what the
-	panes share is the row, not what they say about it.
+	The meta line is a slot: the row owns how a title is drawn, not what is said
+	about it.
 -->
 <template>
 	<li class="epi-alert">
-		<!-- The whole title, always — the only render since the split machinery
-		     retired with its last consumer (L7-02; the tags-carrying pane went
-		     with ADR-0016). Restorable from git when a tagged pane arrives. -->
 		<a
 			class="epi-alert__title"
 			:href="url"
+			:title="original"
 			target="_blank"
 			rel="noopener noreferrer">{{ title }}</a>
 		<p v-if="$slots.meta" class="epi-alert__meta">
@@ -34,6 +31,8 @@
 <script setup>
 defineProps({
 	title: { type: String, required: true },
+	/** The publisher's whole title, where `title` leaves out its opening (describeAlert). */
+	original: { type: String, default: undefined },
 	url: { type: String, required: true },
 })
 </script>
@@ -63,9 +62,8 @@ defineProps({
 	what was issued, not a prefix of it. A list that is long because the content is
 	long is honest; a list that is short because it hid the disease name is not.
 
-	If the length ever has to come down, the lever is the boilerplate, not the
-	subject: every title opens with the same 25 characters of reference. Moving that
-	elsewhere shortens the row while still showing everything.
+	What did come down is the boilerplate, not the subject: the publisher's repeated
+	opening is the entry's label, and the link's tooltip keeps the title whole.
 
 	overflow-wrap: anywhere, and it is load-bearing. MINSAL titles carry tokens
 	like B27_N_1709_REFUERZA_VACUNACION_CONTRA_SARAMPION_2025 — 52 characters with

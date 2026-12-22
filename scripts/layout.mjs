@@ -655,6 +655,32 @@ for (const { w, h } of VIEWPORTS) {
 		}
 	}
 
+	// 15. the search reads the publisher's own title, words the label replaced included.
+	const found = await page.evaluate(async (i) => {
+		const pane = document.querySelectorAll('.epi > section')[i]
+		pane.querySelector('.epi-institutions input').click()
+		const row = [...pane.querySelectorAll('.epi-alert__title')].find((a) => a.title !== a.textContent.trim())
+		if (!row) {
+			return null
+		}
+		const { href, title } = row
+		const search = pane.querySelector('.epi-bar__find input')
+		search.value = title
+		search.dispatchEvent(new Event('input', { bubbles: true }))
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		const hit = [...pane.querySelectorAll('.epi-alert__title')].some((a) => a.href === href)
+		search.value = ''
+		search.dispatchEvent(new Event('input', { bubbles: true }))
+		return hit
+	}, paneIndex)
+	if (found === null) {
+		skip('alertas                    no title was shortened: not checking the search over the originals')
+	} else if (!found) {
+		fail('alertas — the search misses a title by its original words', ['typed whole, it does not find its own entry'])
+	} else {
+		pass('alertas                    the search finds a title by its original words')
+	}
+
 	/*
 	 * 13. every filter menu's trigger is a tertiary button (#180).
 	 *
