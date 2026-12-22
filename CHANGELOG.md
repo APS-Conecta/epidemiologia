@@ -10,6 +10,9 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **ISP certificate (#208):** when the ISP's certificate moves to another intermediate, the app fetches the new one,
+  checks it against the instance's trusted roots and keeps it, so the four ISP fuentes go on reading without a
+  release; when it cannot, the setup check in Visión general names the certificate (ADR-0018).
 - **Month names (#206):** the panes take a month's name from aps-common's `monthName`, in Spanish whatever the
   reader's locale.
 

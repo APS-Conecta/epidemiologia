@@ -645,10 +645,9 @@ class IspReportRepository {
 		$client = $this->clients->newClient();
 
 		try {
-			$response = $client->get(self::SOURCE . '?paged=' . $page, [
+			$response = $this->bundle->get($client, self::SOURCE . '?paged=' . $page, [
 				'timeout' => 15,
 				'headers' => ['User-Agent' => self::UA],
-				'verify' => $this->bundle->path(),
 			]);
 		} catch (Throwable $e) {
 			/*
@@ -820,13 +819,9 @@ class IspReportRepository {
 	 */
 	private function document(string $url): ?string {
 		try {
-			$response = $this->clients->newClient()->get($url, [
+			$response = $this->bundle->get($this->clients->newClient(), $url, [
 				'timeout' => 15,
 				'headers' => ['User-Agent' => self::UA],
-				// The ISP serves only its leaf for documents too: the same
-				// merged anchors every other request to this host verifies
-				// against. `verify => false` is forbidden here as everywhere.
-				'verify' => $this->bundle->path(),
 			]);
 			$body = (string)$response->getBody();
 		} catch (Throwable $e) {
@@ -978,14 +973,9 @@ class IspReportRepository {
 		$this->answered = false;
 
 		try {
-			$response = $client->get(self::SOURCE, [
+			$response = $this->bundle->get($client, self::SOURCE, [
 				'timeout' => 15,
 				'headers' => ['User-Agent' => self::UA],
-				// The ISP serves only its leaf certificate, so verification
-				// needs the intermediate CertificateBundle merges into the
-				// instance's own anchors. It degrades to those anchors by
-				// itself and never throws.
-				'verify' => $this->bundle->path(),
 			]);
 			$this->answered = true;
 

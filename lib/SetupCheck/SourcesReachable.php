@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Epidemiologia\SetupCheck;
 
+use OCA\Epidemiologia\Service\CertificateBundle;
 use OCA\Epidemiologia\Service\ProbeRecord;
 use OCA\Epidemiologia\Service\Sources;
 use OCP\IL10N;
@@ -40,6 +41,7 @@ class SourcesReachable implements ISetupCheck {
 		private ProbeRecord $record,
 		private Sources $sources,
 		private IL10N $l,
+		private CertificateBundle $bundle,
 	) {
 	}
 
@@ -76,6 +78,10 @@ class SourcesReachable implements ISetupCheck {
 			return SetupResult::success(
 				$this->l->t('El último sondeo diario leyó todas las fuentes sin problemas.')
 			);
+		}
+
+		if ($this->bundle->unverified()) {
+			$broken[] = $this->l->t('No se pudo verificar el certificado del ISP ni renovarlo automáticamente.');
 		}
 
 		// warning, not error: a source being unreachable degrades this app — the last

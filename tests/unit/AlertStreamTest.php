@@ -506,7 +506,9 @@ class AlertStreamTest extends TestCase {
 		$mapper->method('replaceSet')->willThrowException(new LogicException('a stream never replaces its set'));
 
 		$bundle = $this->createMock(CertificateBundle::class);
-		$bundle->method('path')->willReturn(self::BUNDLE);
+		$bundle->method('get')->willReturnCallback(
+			static fn ($client, string $url, array $options) => $client->get($url, ['verify' => self::BUNDLE] + $options),
+		);
 
 		$logger = $this->createMock(LoggerInterface::class);
 		foreach (['warning', 'info', 'debug', 'error'] as $level) {

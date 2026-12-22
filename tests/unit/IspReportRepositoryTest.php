@@ -1487,7 +1487,9 @@ class IspReportRepositoryTest extends TestCase {
 		// the path this double returns is never read from disk — only its
 		// presence as a request option matters here.
 		$bundle = $this->createMock(CertificateBundle::class);
-		$bundle->method('path')->willReturn(self::BUNDLE);
+		$bundle->method('get')->willReturnCallback(
+			static fn ($client, string $url, array $options) => $client->get($url, ['verify' => self::BUNDLE] + $options),
+		);
 
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('linkToRoute')->willReturnCallback(

@@ -399,7 +399,23 @@ class CertificateBundleTest extends TestCase {
 		self::assertSame($instanceBundle, $bundle->path());
 	}
 
-	// --- the renewal -----------------------------------------
+	// --- get(): the renewal (ADR-0018) -----------------------------------------
+
+	public function testARotatedIntermediateIsRenewedOnceAndKept(): void {
+		[$root, $rootKey] = $this->certificate('Root', 'ca');
+		[$intermediate] = $this->certificate('New intermediate', 'ca', $root, $rootKey);
+		$bundle = $this->renewable($root);
+
+		$asked = [];
+		$client = $this->isp($asked, $intermediate);
+
+		$bundle->get($client, self::FEED, ['timeout' => 15]);
+		self::assertSame([self::FEED, self::ISSUER, self::FEED], $asked);
+		self::assertFalse($bundle->unverified());
+
+		$bundle->get($client, self::FEED, ['timeout' => 15]);
+		self::assertCount(4, $asked, 'the renewed intermediate was not kept');
+	}
 
 	public function testARenewedIntermediateJoinsTheBundle(): void {
 		[$root, $rootKey] = $this->certificate('Root', 'ca');
@@ -412,6 +428,21 @@ class CertificateBundleTest extends TestCase {
 
 		self::assertNotSame($before, $bundle->path());
 		self::assertStringContainsString(trim($intermediate), (string)file_get_contents($bundle->path()));
+	}
+
+	public function testTheDownloadStopsAtTheSizeCap(): void {
+		$progress = null;
+		$client = $this->createMock(IClient::class);
+		$client->method('get')->willReturnCallback(function (string $url, array $options) use (&$progress): IResponse {
+			$progress = $options['progress'];
+
+			throw new RuntimeException('aborted');
+		});
+		self::assertFalse($this->renewable('-- ANCHORS --')->renew($client));
+
+		$progress(0, 65536);
+		$this->expectExceptionMessage('Too large');
+		$progress(0, 65537);
 	}
 
 	/** @return array<string, array{string}> */
@@ -433,6 +464,63 @@ class CertificateBundleTest extends TestCase {
 		self::assertFalse($bundle->renew($this->isp($asked, $offered)));
 		self::assertSame([self::ISSUER], $asked);
 		self::assertArrayNotHasKey('isp_intermediate', $this->config);
+	}
+
+	public function testARenewalThatFailsLeavesTheOriginalErrorAndSaysSo(): void {
+		$bundle = $this->renewable($this->certificate('Root', 'ca')[0]);
+
+		$asked = [];
+		try {
+			$bundle->get($this->isp($asked, '<html>blocked</html>'), self::FEED, ['timeout' => 15]);
+			self::fail('the request passed without a trusted intermediate');
+		} catch (RuntimeException $e) {
+			self::assertStringContainsString('cURL error 60', $e->getMessage());
+		}
+		self::assertSame([self::FEED, self::ISSUER], $asked);
+		self::assertTrue($bundle->unverified());
+	}
+
+	public function testAFailureThatIsNotTheCertificateNeverRenews(): void {
+		$client = $this->createMock(IClient::class);
+		$client->expects(self::once())->method('get')
+			->willThrowException(new RuntimeException('cURL error 28: Operation timed out'));
+		$bundle = $this->renewable('-- ANCHORS --');
+
+		try {
+			$bundle->get($client, self::FEED, []);
+			self::fail('the timeout was swallowed');
+		} catch (RuntimeException) {
+			self::assertFalse($bundle->unverified());
+		}
+	}
+
+	/** A refusal or a timeout means the certificate is no longer what stops the ISP. */
+	public function testAnyOtherAnswerClearsTheCertificateFlag(): void {
+		$this->config['isp_unverified'] = true;
+		$client = $this->createMock(IClient::class);
+		$client->method('get')->willThrowException(new RuntimeException('403 Forbidden'));
+		$bundle = $this->renewable('-- ANCHORS --');
+
+		try {
+			$bundle->get($client, self::FEED, []);
+			self::fail('the refusal was swallowed');
+		} catch (RuntimeException) {
+			self::assertFalse($bundle->unverified());
+		}
+	}
+
+	public function testAnotherHostsCertificateIsNotTheIsps(): void {
+		$client = $this->createMock(IClient::class);
+		$client->expects(self::once())->method('get')
+			->willThrowException(new RuntimeException('cURL error 60: SSL certificate problem'));
+		$bundle = $this->renewable('-- ANCHORS --');
+
+		try {
+			$bundle->get($client, 'https://other.example/informe.pdf', []);
+			self::fail('the error was swallowed');
+		} catch (RuntimeException) {
+			self::assertFalse($bundle->unverified());
+		}
 	}
 
 	/** An ISP that verifies only against a bundle carrying $needed, and an issuer that serves it as DER. */
