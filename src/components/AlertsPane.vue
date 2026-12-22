@@ -53,7 +53,7 @@
 					<CalendarMonthOutline :size="18" />
 				</template>
 			</FilterMenu>
-			<!-- Drawn only where the items carry a tipo — the OPS/OMS's, today. -->
+			<!-- Not drawn for MINSAL alone, whose page gives no kind. -->
 			<FilterMenu
 				v-if="tipos.length"
 				:label="t('epidemiologia', 'Tipo')"
@@ -76,13 +76,15 @@
 				<AlertRow
 					v-for="alert in group.items"
 					:key="alert.url"
-					:title="alert.title"
+					:title="alert.short"
+					:original="alert.title"
 					:url="alert.url">
 					<template #meta>
 						<!-- The day where the publisher gives one; where it does not, the
 						     month's heading is all there is to say. -->
 						<span class="epi-alert__when">
 							<b>{{ FUENTES[alert.group].caption }}</b>
+							<template v-if="alert.label"> · {{ alert.label }}</template>
 							<template v-if="alert.date"> · {{ fecha(alert.date) }}</template>
 						</span>
 					</template>
@@ -174,7 +176,7 @@ watch(tipos, (options) => {
 	}
 })
 
-const shown = computed(() => matches.value.filter((a) => !tipo.value || a.tipo === tipo.value))
+const shown = computed(() => matches.value.filter((a) => !tipo.value || a.kind === tipo.value))
 
 /** The shared tokens, plus the Tipo's — worded as its menu words it. */
 const activeFilters = computed(() => (tipo.value

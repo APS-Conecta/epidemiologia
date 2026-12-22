@@ -191,21 +191,22 @@ export function unread(feeds) {
 }
 
 /**
- * Every sector's alerts as one list, newest first, each with its publisher's key.
+ * Every sector's alerts as one list, newest first, each with its publisher's key
+ * and what describeAlert() reads in its title.
  *
  * One entry per URL: the ISP files a pharmacovigilance note under two of its
  * categories, and a reader should meet it once. MINSAL's page gives a month and no
  * day, so its alerts open their month: a day is never invented, and last would
  * read as the month's oldest.
  *
- * @param sectors - [{ group, feed }], in the order that decides which copy is kept.
+ * @param sectors - [{ id, group, feed }], in the order that decides which copy is kept.
  */
 export function mergeSectors(sectors) {
 	const byUrl = new Map()
-	for (const { group, feed } of sectors) {
+	for (const { id, group, feed } of sectors) {
 		for (const item of feed.items) {
 			if (!byUrl.has(item.url)) {
-				byUrl.set(item.url, { ...item, group })
+				byUrl.set(item.url, { ...item, group, ...describeAlert(item, id) })
 			}
 		}
 	}
@@ -320,34 +321,69 @@ export function monthOptions(items, yearOf, monthOf, year) {
 	return tally(scoped, monthOf).sort(newestFirst).map((m) => ({ ...m, label: mes(m.id) }))
 }
 
-/**
- * The OPS/OMS's three kinds of publication, in the order its Tipo menu offers
- * them: the values PahoParser::tipo() writes, read off the title's first words.
- */
-const TIPOS = {
+/** The kinds of publication, in the order the Tipo menu offers them. */
+const KINDS = {
+	retiro: () => t('epidemiologia', 'Retiro del mercado'),
+	nota: () => t('epidemiologia', 'Nota de farmacovigilancia'),
+	medicamentos: () => t('epidemiologia', 'Medicamentos'),
+	cosmeticos: () => t('epidemiologia', 'Cosméticos'),
 	alerta: () => t('epidemiologia', 'Alerta'),
 	actualizacion: () => t('epidemiologia', 'Actualización'),
 	otro: () => t('epidemiologia', 'Otra publicación'),
 }
 
+const RECALL = /^ALERTA DE RETIRO DEL MERCADO N[°º]\s*(\d+\/\d+)\s+(?:DEL PRODUCTO FARMAC[ÉE]UTICO\s+)?(.+)/i
+const SAFETY_NOTE = /^NOTA INFORMATIVA DE FARMACOVIGILANCIA[\s:.]+(.+)/i
+const PAHO_OPENING = /^(?:Alerta|Actualizaci[óo]n) epidemiol[óo]gica[\s:.–-]+/i
+const PAHO_CLOSING_DATE = /[\s,.–-]+\d{1,2} (?:de )?[a-z]+ del? 20\d\d\.?$/i
+
 /**
- * The Tipo menu's options: the kinds this list carries, in TIPOS' order, counted.
+ * What an alert is, in its publisher's words: `{ kind, label, short }`.
  *
- * Built from the data like the año and the mes: a list whose items carry no `tipo`
- * answers [], and the pane draws no menu — which is how five of the six sectors
- * have none without any of them saying so.
+ * The publishers open every title the same way, so a list of them reads as one
+ * sentence repeated and the product or the disease comes last. The opening becomes
+ * the label; `short` is what remains, in the publisher's wording and case. An ISP
+ * title that opens any other way stays whole, as a medicines or a cosmetics alert. MINSAL's page
+ * gives no kind, and none is made up. Never a severity: no publisher states one.
  *
- * ponytail: a value outside TIPOS is not offered (its items still show under
- * "Todos los tipos"); the backend writes only these three. Label it by its id the
- * day PahoParser grows a fourth.
+ * @param {object} item - one alert
+ * @param item.title
+ * @param item.tipo
+ * @param {string} sector - the id of the sector that listed it
+ * @return {object} `kind` is null, and `label` empty, where the publisher gives none.
+ */
+export function describeAlert({ title, tipo }, sector) {
+	const as = (kind, short = title, number = '') => ({ kind, label: `${KINDS[kind]()}${number}`, short })
+	if (sector === 'paho_alerts') {
+		const rest = tipo === 'otro' ? title : title.replace(PAHO_OPENING, '')
+		return as(tipo ?? 'otro', rest.replace(PAHO_CLOSING_DATE, ''))
+	}
+	if (!sector.startsWith('isp_')) {
+		return { kind: null, label: '', short: title }
+	}
+	const recall = RECALL.exec(title)
+	if (recall) {
+		return as('retiro', recall[2], ` N° ${recall[1]}`)
+	}
+	const note = SAFETY_NOTE.exec(title)
+	if (note) {
+		return as('nota', note[1])
+	}
+	// The ISP files its cosmetics notices under medicines too, and that copy is the one kept.
+	return as(sector === 'isp_cosmetics' || fold(title).includes('productos cosmeticos') ? 'cosmeticos' : 'medicamentos')
+}
+
+/**
+ * The Tipo menu's options: the kinds this list carries, in KINDS' order, counted.
+ * A list with none answers [], and the pane draws no menu.
  *
  * @param {Array} items - The pane's items.
  * @return {Array} `[{ id, count, label }]`.
  */
 export function tipoOptions(items) {
-	const counts = new Map(tally(items, (item) => item.tipo).map((o) => [o.id, o.count]))
+	const counts = new Map(tally(items, (item) => item.kind).map((o) => [o.id, o.count]))
 
-	return Object.keys(TIPOS)
+	return Object.keys(KINDS)
 		.filter((id) => counts.has(id))
-		.map((id) => ({ id, count: counts.get(id), label: TIPOS[id]() }))
+		.map((id) => ({ id, count: counts.get(id), label: KINDS[id]() }))
 }

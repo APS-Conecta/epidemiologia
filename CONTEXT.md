@@ -59,9 +59,11 @@ made two series from two publishers read as one.
 _Avoid_: informe ETI/IRAG, reporte, boletín, **informe semanal** unqualified — the fuente's name
 says *semanal* before the publisher's title, never instead of it
 
-**Tipo** — how the OPS/OMS names its own publication, in the first words of its title: *Alerta
-epidemiológica*, *Actualización epidemiológica*, or neither (*Otra publicación*). Read, never assigned:
-it is the publisher's word for a document, not a severity, which this context still has no word for.
+**Tipo** — how a publisher names its own publication, in the first words of its title: the OPS/OMS's
+*Alerta epidemiológica*, *Actualización epidemiológica*, or neither (*Otra publicación*); the ISP's *Alerta
+de retiro del mercado* and *Nota informativa de farmacovigilancia*, and the rest as medicines or
+cosmetics alerts. MINSAL's page gives none. An entry shows it as its **label**, a recall with its number, and the
+title without those words. Read, never assigned: it is the publisher's word for a document, not a severity, which this context still has no word for.
 
 **Semana epidemiológica (SE)** — the numbered week an informe reports on. It does not map to the calendar month the pane groups by, which derives from the publication day: measured on the previous publisher's own uploads, SE 29 sat in a July that SE 24 spent in June. The month is decoration and never identity — the pair **(year, semana)** is the identity, and a reissue replaces its own week, never a third row.
 

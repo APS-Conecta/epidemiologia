@@ -8,9 +8,10 @@
  * provisioned instance — so the shape of an option is pinned here, where it
  * costs milliseconds.
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SECTORS } from '../../src/panes.js'
-import { byMonth, countText, degradedText, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
+import { byMonth, countText, degradedText, describeAlert, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
 import * as stateExports from '../../src/state.js'
 import { reports, source } from '../../src/state.js'
 
@@ -175,10 +176,10 @@ describe('countText', () => {
 describe('mergeSectors / byMonth', () => {
 	const alert = (url, day) => ({ url, title: url, year: day.slice(0, 4), month: day.slice(0, 7), ...(day.length > 7 && { date: day }) })
 	const sectors = [
-		{ group: 'minsal', feed: { items: [alert('oficio', '2026-11'), alert('viejo', '2026-06')] } },
-		{ group: 'isp', feed: { items: [alert('retiro', '2026-12-10'), alert('nota', '2026-11-30')] } },
-		{ group: 'isp', feed: { items: [alert('nota', '2026-11-30')] } },
-		{ group: 'ops', feed: { items: [alert('hantavirus', '2026-12-11')] } },
+		{ id: 'alerts', group: 'minsal', feed: { items: [alert('oficio', '2026-11'), alert('viejo', '2026-06')] } },
+		{ id: 'isp_anamed', group: 'isp', feed: { items: [alert('retiro', '2026-12-10'), alert('nota', '2026-11-30')] } },
+		{ id: 'isp_pharmacovigilance', group: 'isp', feed: { items: [alert('nota', '2026-11-30')] } },
+		{ id: 'paho_alerts', group: 'ops', feed: { items: [alert('hantavirus', '2026-12-11')] } },
 	]
 
 	it('lists every publisher newest first, a document once', () => {
@@ -189,6 +190,11 @@ describe('mergeSectors / byMonth', () => {
 			['nota', 'isp'],
 			['viejo', 'minsal'],
 		])
+	})
+
+	it('describes each entry by the sector that listed it', () => {
+		const [hantavirus, retiro, oficio] = mergeSectors(sectors)
+		expect([hantavirus.kind, retiro.label, oficio.label]).toEqual(['otro', 'Medicamentos', ''])
 	})
 
 	it('opens a month with the alert that carries no day, and invents none', () => {
@@ -218,31 +224,92 @@ describe('unreachable', () => {
 	})
 })
 
-describe('tipoOptions', () => {
-	// Shaped like paho_alerts' items, and deliberately NOT in the menu's order — an
-	// options builder that did no ordering must not pass on a fixture that arrived sorted.
-	const PAHO = [
-		{ title: 'Nota informativa: vacunación', tipo: 'otro' },
-		{ title: 'Actualización epidemiológica Sarampión', tipo: 'actualizacion' },
-		{ title: 'Alerta epidemiológica Fiebre amarilla', tipo: 'alerta' },
-		{ title: 'Actualización epidemiológica Dengue', tipo: 'actualizacion' },
-	]
+/** The titles a committed capture carries, as its publisher wrote them. */
+function captured(name) {
+	const text = readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8')
+	const titles = name.endsWith('.xml')
+		? [...text.matchAll(/<item>.*?<title>(.*?)<\/title>/gs)]
+		: [...text.matchAll(/views-field-title.*?<a[^>]*>(.*?)<\/a>/gs)]
+	expect(titles.length, name).toBeGreaterThan(0)
 
-	it('offers the kinds the list carries, in a fixed order, counted and labelled', () => {
-		expect(tipoOptions(PAHO)).toEqual([
-			{ id: 'alerta', count: 1, label: 'Alerta' },
-			{ id: 'actualizacion', count: 2, label: 'Actualización' },
+	return titles.map((m) => m[1].replace('<![CDATA[', '').replace(']]>', '').trim())
+}
+
+describe('describeAlert', () => {
+	const isp = (title, sector = 'isp_anamed') => describeAlert({ title }, sector)
+
+	it('reads a recall and its number, and leaves the product', () => {
+		expect(isp('ALERTA DE RETIRO DEL MERCADO N°38/26 DEL PRODUCTO FARMACÉUTICO AMLIPROS 10/40 COMPRIMIDOS'))
+			.toEqual({ kind: 'retiro', label: 'Retiro del mercado N° 38/26', short: 'AMLIPROS 10/40 COMPRIMIDOS' })
+	})
+
+	it('keeps what a recall says beyond the fixed words', () => {
+		expect(isp('ALERTA DE RETIRO DEL MERCADO N° 19/26 DE UN LOTE DEL PRODUCTO FARMACÉUTICO CLINDAMICINA').short)
+			.toBe('DE UN LOTE DEL PRODUCTO FARMACÉUTICO CLINDAMICINA')
+	})
+
+	it('reads a pharmacovigilance note however its title is punctuated', () => {
+		for (const mark of [':', '.', '']) {
+			expect(isp(`NOTA INFORMATIVA DE FARMACOVIGILANCIA${mark} METAMIZOL Y RIESGO`))
+				.toEqual({ kind: 'nota', label: 'Nota de farmacovigilancia', short: 'METAMIZOL Y RIESGO' })
+		}
+	})
+
+	it('files a cosmetics notice as one, whichever of its two categories is kept', () => {
+		const title = 'AVISO A LA COMUNIDAD PRODUCTOS COSMÉTICOS SIN REGISTRO SANITARIO. AVISO N° 02/26.'
+		for (const sector of ['isp_anamed', 'isp_cosmetics']) {
+			expect(isp(title, sector)).toEqual({ kind: 'cosmeticos', label: 'Cosméticos', short: title })
+		}
+	})
+
+	it('drops the OPS/OMS\'s opening and the closing date, the entry having one of its own', () => {
+		const paho = (title, tipo) => describeAlert({ title, tipo }, 'paho_alerts')
+		expect(paho('Alerta Epidemiológica: Miasis por Cochliomyia hominivorax en la Región de las Américas, 16 de octubre del 2026.', 'alerta'))
+			.toEqual({ kind: 'alerta', label: 'Alerta', short: 'Miasis por Cochliomyia hominivorax en la Región de las Américas' })
+		expect(paho('Actualización Epidemiológica - Sarampión en la Región de las Américas - 1 de julio del 2025', 'actualizacion'))
+			.toEqual({ kind: 'actualizacion', label: 'Actualización', short: 'Sarampión en la Región de las Américas' })
+		expect(paho('Alerta Epidemiológica: Difteria en la Región de las Américas - 11 junio del 2026', 'alerta').short).toBe('Difteria en la Región de las Américas')
+		expect(paho('Recomendaciones para la Copa Mundial de la FIFA 2026', 'otro').short).toBe('Recomendaciones para la Copa Mundial de la FIFA 2026')
+	})
+
+	it('gives MINSAL\'s alerts no kind and leaves their title alone', () => {
+		expect(describeAlert({ title: 'Alerta epidemiológica por sarampión' }, 'alerts')).toEqual({ kind: null, label: '', short: 'Alerta epidemiológica por sarampión' })
+	})
+
+	// Over what the publishers really wrote: the short title is the end of the original
+	// (less the OPS/OMS's date), and what went is one of the fixed openings, nothing else.
+	it('loses nothing but the fixed openings over the captured titles', () => {
+		const FIXED = /^(ALERTA DE RETIRO DEL MERCADO N[°º] ?\d+\/\d+ (DEL PRODUCTO FARMAC[ÉE]UTICO )?|NOTA INFORMATIVA DE FARMACOVIGILANCIA[:.]? |(Alerta|Actualización) epidemiológica[ :-]+)?$/i
+		const feeds = { 'isp-anamed.xml': 'isp_anamed', 'isp-anamed-2026-07.xml': 'isp_anamed', 'isp-retiro-2026-07.xml': 'isp_anamed', 'isp-farmacovigilancia.xml': 'isp_pharmacovigilance', 'isp-vigilancia-de-cosmeticos.xml': 'isp_cosmetics', 'paho-alertas-p0.html': 'paho_alerts', 'paho-alertas-p1.html': 'paho_alerts' }
+		for (const [name, sector] of Object.entries(feeds)) {
+			for (const title of captured(name)) {
+				const tipo = { al: 'alerta', ac: 'actualizacion' }[title.slice(0, 2).toLowerCase()] ?? 'otro'
+				const { short, kind } = describeAlert({ title, tipo }, sector)
+				const [opening, closing] = title.split(short)
+				expect(opening, title).toMatch(FIXED)
+				expect(opening !== '', title).toBe(/^(ALERTA DE RETIRO|NOTA INFORMATIVA DE FARMACOV|(Alerta|Actualización) epidemiológica)/i.test(title))
+				expect(closing, title).toMatch(sector === 'paho_alerts' ? /^([ ,.-]+\d{1,2} (de )?[a-z]+ del? 20\d\d\.?)?$/ : /^$/)
+				expect(kind === 'retiro', title).toBe(title.startsWith('ALERTA DE RETIRO'))
+			}
+		}
+	})
+})
+
+describe('tipoOptions', () => {
+	// Deliberately NOT in the menu's order — an options builder that did no ordering
+	// must not pass on a list that arrived sorted.
+	const ALERTS = [{ kind: 'otro' }, { kind: 'actualizacion' }, { kind: 'retiro' }, { kind: null }, { kind: 'retiro' }]
+
+	it('offers the kinds the list carries, in a fixed order, a recall once whatever its number', () => {
+		expect(tipoOptions(ALERTS)).toEqual([
+			{ id: 'retiro', count: 2, label: 'Retiro del mercado' },
+			{ id: 'actualizacion', count: 1, label: 'Actualización' },
 			{ id: 'otro', count: 1, label: 'Otra publicación' },
 		])
 	})
 
-	// The pane draws the menu only when this is non-empty: five sectors carry no tipo.
-	it('offers nothing for a list whose items carry no tipo', () => {
-		expect(tipoOptions(MINSAL)).toEqual([])
-	})
-
-	it('never offers a kind the list does not carry', () => {
-		expect(tipoOptions(PAHO.slice(1, 2)).map((o) => o.id)).toEqual(['actualizacion'])
+	it('offers nothing for a list whose items carry no kind', () => {
+		expect(tipoOptions([{ kind: null }])).toEqual([])
 	})
 })
 
