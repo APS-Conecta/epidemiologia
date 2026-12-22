@@ -131,6 +131,16 @@ trait Doubles {
 				return true;
 			},
 		);
+		$config->method('getAppValueString')->willReturnCallback(
+			fn (string $key, string $default = ''): string => (string)($this->config[$key] ?? $default),
+		);
+		$config->method('setAppValueString')->willReturnCallback(
+			function (string $key, string $value): bool {
+				$this->config[$key] = $value;
+
+				return true;
+			},
+		);
 		$config->method('getAppValueArray')->willReturnCallback(
 			fn (string $key, array $default = []): array => (array)($this->config[$key] ?? $default),
 		);

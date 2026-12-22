@@ -7,8 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Epidemiologia\Service;
 
+use OCP\AppFramework\Services\IAppConfig;
+use OCP\Http\Client\IClient;
 use OCP\ICertificateManager;
 use OCP\ITempManager;
+use Throwable;
 
 /**
  * The CA bundle this app's ISP requests verify against.
@@ -17,9 +20,10 @@ use OCP\ITempManager;
  * chasing the AIA extension; PHP, curl and Guzzle do not, so the chain cannot be
  * built and every request dies `cURL error 60` — reported, until now, as a
  * generic outage. Importing the intermediate by hand fixes one instance and
- * pins one issuer; the publisher rotates on its own schedule (it did on
- * 2026-09-15) and nothing detects it. Carrying the intermediate here is what
- * makes a fresh install on ANY machine work with no provisioning step.
+ * pins one issuer; the publisher rotates on its own schedule (2026-09-15,
+ * 2026-11-12). Carrying the intermediate here is what makes a fresh install on
+ * ANY machine work with no provisioning step, and renew() replaces it when the
+ * publisher rotates.
  *
  * This is NOT a way around verification. A certificate placed in a CAfile is
  * trusted by OpenSSL as an additional anchor, not merely as chain-completion
@@ -30,16 +34,73 @@ use OCP\ITempManager;
  */
 class CertificateBundle {
 	private const SHIPPED = __DIR__ . '/../../certs/gsgccr46alphasslca2025.crt';
+	private const HOST = 'www.ispch.gob.cl';
+	/** An intermediate is under 2 KB. */
+	private const MAX_BYTES = 65536;
+	/** App config: the intermediate renew() fetched, PEM. Survives app updates, unlike the temp dir. */
+	private const RENEWED = 'isp_intermediate';
 
 	public function __construct(
 		private ICertificateManager $certificates,
 		private ITempManager $temp,
+		private IAppConfig $config,
 	) {
+	}
+
+	/** Fetch the intermediate the live leaf names and keep it, only if it is a CA the instance's own roots vouch for. */
+	public function renew(IClient $client): bool {
+		$access = @openssl_x509_parse($this->leaf() ?? '')['extensions']['authorityInfoAccess'] ?? '';
+		if (preg_match('/CA Issuers - URI:(\S+)/', $access, $found) !== 1) {
+			return false;
+		}
+
+		try {
+			$body = (string)$client->get($found[1], [
+				'timeout' => 15,
+				// Bounded on the wire and never inflated: nobody has vouched for this address yet.
+				'headers' => ['Accept-Encoding' => 'identity'],
+				'decode_content' => false,
+				'progress' => static function (int $total, int $received): void {
+					if ($received > self::MAX_BYTES) {
+						throw new \RuntimeException('Too large for a certificate');
+					}
+				},
+			])->getBody();
+		} catch (Throwable) {
+			return false;
+		}
+
+		$pem = str_contains($body, 'BEGIN CERTIFICATE')
+			? $body
+			: "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($body), 64, "\n") . "-----END CERTIFICATE-----\n";
+		$certificate = @openssl_x509_read($pem);
+		if ($certificate === false
+			|| !str_contains(openssl_x509_parse($certificate)['extensions']['basicConstraints'] ?? '', 'CA:TRUE')
+			|| openssl_x509_checkpurpose($certificate, X509_PURPOSE_ANY, [$this->certificates->getAbsoluteBundlePath()]) !== true
+			|| !openssl_x509_export($certificate, $renewed)) {
+			return false;
+		}
+		$this->config->setAppValueString(self::RENEWED, $renewed);
+
+		return true;
+	}
+
+	/**
+	 * The ISP's live leaf, read unverified only for the address of its issuer:
+	 * no data is requested over this connection.
+	 *
+	 * shortcut: connects directly, so an install behind a proxy cannot renew; go through the proxy when one needs it.
+	 */
+	protected function leaf(): ?\OpenSSLCertificate {
+		$context = stream_context_create(['ssl' => ['capture_peer_cert' => true, 'verify_peer' => false, 'verify_peer_name' => false]]);
+		$socket = @stream_socket_client('ssl://' . self::HOST . ':443', $errno, $error, 15, STREAM_CLIENT_CONNECT, $context);
+
+		return $socket === false ? null : stream_context_get_params($socket)['options']['ssl']['peer_certificate'];
 	}
 
 	/**
 	 * Absolute path to a bundle of the instance's anchors plus the shipped
-	 * intermediate. Named after the exact bytes that went into it, so a stale or
+	 * intermediate and the renewed one, if any. Named after the exact bytes that went into it, so a stale or
 	 * foreign file at the same path is structurally impossible — it would simply
 	 * be a miss, never something read and mistaken for fresh.
 	 *
@@ -66,10 +127,11 @@ class CertificateBundle {
 		}
 
 		$instanceStat = @stat($instance);
-		$shippedMtime = @filemtime(self::SHIPPED);
-		if ($instanceStat === false || $shippedMtime === false) {
+		$shipped = @file_get_contents(self::SHIPPED);
+		if ($instanceStat === false || $shipped === false) {
 			return $instance;
 		}
+		$shipped .= $this->config->getAppValueString(self::RENEWED);
 
 		// Which user is asking. `posix_geteuid()` or nothing: the old fallback,
 		// getmyuid(), reports the owner of THIS FILE rather than of the process, and
@@ -85,7 +147,7 @@ class CertificateBundle {
 		// their last imported CA flips it to the packaged default, whose mtime is
 		// its release date and can be OLDER than an existing merge; an mtime-only
 		// check would never rebuild, and the removed CA would stay trusted
-		// forever), its mtime and size, the shipped PEM's mtime, and the euid of the
+		// forever), its mtime and size, the intermediates' bytes, and the euid of the
 		// process that would write it. Different inputs can never collide on a
 		// filename, so two instances sharing a host, or an instance whose trust
 		// anchors changed, can never be confused with each other's cache.
@@ -97,7 +159,7 @@ class CertificateBundle {
 		// else's file). Without the euid that is permanent — both ISP fuentes degrade
 		// forever behind a filename nobody can guess. With it, each user gets its own
 		// cache file and each one self-heals.
-		$identity = hash('sha256', $instance . '|' . $instanceStat['mtime'] . '|' . $instanceStat['size'] . '|' . $shippedMtime . '|' . $euid);
+		$identity = hash('sha256', $instance . '|' . $instanceStat['mtime'] . '|' . $instanceStat['size'] . '|' . $shipped . '|' . $euid);
 		$merged = $base . '/epidemiologia-isp-ca-bundle-' . $identity . '.pem';
 
 		// The right identity is still not proof this process wrote the file: it may
@@ -111,8 +173,7 @@ class CertificateBundle {
 		}
 
 		$anchors = @file_get_contents($instance);
-		$shipped = @file_get_contents(self::SHIPPED);
-		if ($anchors === false || $shipped === false) {
+		if ($anchors === false) {
 			return $instance;
 		}
 

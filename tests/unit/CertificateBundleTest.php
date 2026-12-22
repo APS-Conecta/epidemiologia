@@ -8,12 +8,20 @@ declare(strict_types=1);
 namespace OCA\Epidemiologia\Tests\Unit;
 
 use OCA\Epidemiologia\Service\CertificateBundle;
+use OCP\Http\Client\IClient;
+use OCP\Http\Client\IResponse;
 use OCP\ICertificateManager;
 use OCP\ITempManager;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use UnexpectedValueException;
 
 class CertificateBundleTest extends TestCase {
+	use Doubles;
+
+	private const FEED = 'https://www.ispch.gob.cl/documento/feed/';
+	private const ISSUER = 'http://ca.example/new.crt';
+
 	/**
 	 * A directory this test owns, created fresh per test and removed in
 	 * tearDown() — NEVER the machine's real temp base dir. A previous version of
@@ -56,7 +64,7 @@ class CertificateBundleTest extends TestCase {
 		$temp = $this->createMock(ITempManager::class);
 		$temp->method('getTempBaseDir')->willReturn($tempBaseDir ?? $this->scratch);
 
-		return [new CertificateBundle($manager, $temp), $instanceBundle];
+		return [new CertificateBundle($manager, $temp, $this->appConfig()), $instanceBundle];
 	}
 
 	public function testTheBundleCarriesBothTheInstanceAnchorsAndTheShippedIntermediate(): void {
@@ -105,7 +113,7 @@ class CertificateBundleTest extends TestCase {
 		$manager->method('getAbsoluteBundlePath')->willReturn($older);
 		$temp = $this->createMock(ITempManager::class);
 		$temp->method('getTempBaseDir')->willReturn($this->scratch);
-		$afterRemoval = new CertificateBundle($manager, $temp);
+		$afterRemoval = new CertificateBundle($manager, $temp, $this->appConfig());
 
 		$merged = (string)file_get_contents($afterRemoval->path());
 
@@ -386,8 +394,102 @@ class CertificateBundleTest extends TestCase {
 			new UnexpectedValueException('no writable temp directory could be found'),
 		);
 
-		$bundle = new CertificateBundle($manager, $temp);
+		$bundle = new CertificateBundle($manager, $temp, $this->appConfig());
 
 		self::assertSame($instanceBundle, $bundle->path());
+	}
+
+	// --- the renewal -----------------------------------------
+
+	public function testARenewedIntermediateJoinsTheBundle(): void {
+		[$root, $rootKey] = $this->certificate('Root', 'ca');
+		[$intermediate] = $this->certificate('New intermediate', 'ca', $root, $rootKey);
+		$bundle = $this->renewable($root);
+		$before = $bundle->path();
+
+		$asked = [];
+		self::assertTrue($bundle->renew($this->isp($asked, $intermediate)));
+
+		self::assertNotSame($before, $bundle->path());
+		self::assertStringContainsString(trim($intermediate), (string)file_get_contents($bundle->path()));
+	}
+
+	/** @return array<string, array{string}> */
+	public static function untrusted(): array {
+		return ['not a CA' => ['leaf'], 'a CA no trusted root signed' => ['stranger'], 'not a certificate' => ['garbage']];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('untrusted')]
+	public function testAnIntermediateTheInstanceCannotVouchForIsRefused(string $kind): void {
+		[$root, $rootKey] = $this->certificate('Root', 'ca');
+		$offered = match ($kind) {
+			'leaf' => $this->certificate('Leaf', 'leaf', $root, $rootKey)[0],
+			'stranger' => $this->certificate('Stranger', 'ca')[0],
+			'garbage' => '<html>blocked</html>',
+		};
+		$bundle = $this->renewable($root);
+
+		$asked = [];
+		self::assertFalse($bundle->renew($this->isp($asked, $offered)));
+		self::assertSame([self::ISSUER], $asked);
+		self::assertArrayNotHasKey('isp_intermediate', $this->config);
+	}
+
+	/** An ISP that verifies only against a bundle carrying $needed, and an issuer that serves it as DER. */
+	private function isp(array &$asked, string $needed): IClient {
+		$client = $this->createMock(IClient::class);
+		$client->method('get')->willReturnCallback(function (string $url, array $options) use (&$asked, $needed): IResponse {
+			$asked[] = $url;
+			$response = $this->createMock(IResponse::class);
+			if ($url === self::ISSUER) {
+				self::assertArrayNotHasKey('verify', $options);
+				$response->method('getBody')->willReturn(
+					(string)base64_decode((string)preg_replace('/-----[^-]+-----|\s/', '', $needed)),
+				);
+			} elseif (($options['timeout'] ?? null) !== 15) {
+				self::fail('the caller\'s options were lost');
+			} elseif (!str_contains((string)file_get_contents($options['verify']), trim($needed))
+				|| !isset($this->config['isp_intermediate'])) {
+				throw new RuntimeException('cURL error 60: SSL certificate problem');
+			}
+
+			return $response;
+		});
+
+		return $client;
+	}
+
+	private function renewable(string $anchors): CertificateBundle {
+		$instanceBundle = tempnam($this->scratch, 'anchors');
+		file_put_contents($instanceBundle, $anchors);
+		$manager = $this->createMock(ICertificateManager::class);
+		$manager->method('getAbsoluteBundlePath')->willReturn($instanceBundle);
+		$temp = $this->createMock(ITempManager::class);
+		$temp->method('getTempBaseDir')->willReturn($this->scratch);
+
+		$bundle = new class($manager, $temp, $this->appConfig()) extends CertificateBundle {
+			public ?\OpenSSLCertificate $served = null;
+
+			protected function leaf(): ?\OpenSSLCertificate {
+				return $this->served;
+			}
+		};
+		$bundle->served = openssl_x509_read($this->certificate('*.ispch.gob.cl', 'leaf')[0]) ?: null;
+
+		return $bundle;
+	}
+
+	/** @return array{string, \OpenSSLAsymmetricKey} a PEM certificate, self-signed unless given an issuer, and its key */
+	private function certificate(string $name, string $type, ?string $issuer = null, ?\OpenSSLAsymmetricKey $issuerKey = null): array {
+		$conf = $this->scratch . '/openssl.cnf';
+		file_put_contents($conf, "[req]\ndistinguished_name=dn\n[dn]\n"
+			. "[ca]\nbasicConstraints=critical,CA:TRUE\n[leaf]\nbasicConstraints=CA:FALSE\n"
+			. 'authorityInfoAccess=OCSP;URI:http://ocsp.example,caIssuers;URI:' . self::ISSUER . "\n");
+		$options = ['config' => $conf, 'x509_extensions' => $type, 'digest_alg' => 'sha256'];
+		$key = openssl_pkey_new(['private_key_bits' => 2048] + $options);
+		$request = openssl_csr_new(['commonName' => $name], $key, $options);
+		openssl_x509_export(openssl_csr_sign($request, $issuer, $issuerKey ?? $key, 30, $options, random_int(1, PHP_INT_MAX)), $pem);
+
+		return [$pem, $key];
 	}
 }
