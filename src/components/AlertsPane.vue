@@ -6,7 +6,7 @@
 	pure.js's; this pane narrows the result and says whose each alert is.
 -->
 <template>
-	<section>
+	<section class="epi-fill">
 		<PaneHeader :title="paneName('alertas')" />
 
 		<DegradedNotice v-if="down.length" :sources="down" />
@@ -68,29 +68,29 @@
 			</FilterMenu>
 		</FilterBar>
 
-		<section v-for="group in byMonth(shown)" :key="group.id" class="epi-month">
-			<h3 class="epi-month__name">
-				{{ group.label }}
-			</h3>
-			<ul class="epi-list">
-				<AlertRow
-					v-for="alert in group.items"
-					:key="alert.url"
-					:title="alert.short"
-					:original="alert.title"
-					:url="alert.url">
+		<ul v-show="shown.length" ref="list" class="epi-list">
+			<li v-for="alert in visible" :key="alert.url" class="epi-list__row">
+				<!-- Inside the row, so a month's heading never ends a column alone. -->
+				<h3 v-if="alert.opens" class="epi-month">
+					{{ alert.opens }}
+				</h3>
+				<AlertRow :title="alert.short" :original="alert.title" :url="alert.url">
 					<template #meta>
-						<!-- The day where the publisher gives one; where it does not, the
-						     month's heading is all there is to say. -->
 						<span class="epi-alert__when">
 							<b>{{ FUENTES[alert.group].caption }}</b>
 							<template v-if="alert.label"> · {{ alert.label }}</template>
-							<template v-if="alert.date"> · {{ fecha(alert.date) }}</template>
+							<!-- The month alone where the publisher gives no day: its heading
+							     may be a column or a page away. -->
+							· {{ fecha(alert.date) || mes(alert.month) }}
 						</span>
 					</template>
 				</AlertRow>
-			</ul>
-		</section>
+			</li>
+		</ul>
+		<ListPager
+			:page="page"
+			:pages="pages"
+			@turn="turn" />
 
 		<!--
 			Three emptinesses, and telling them apart is the whole point. Items that no
@@ -132,10 +132,12 @@ import AlertRow from './AlertRow.vue'
 import DegradedNotice from './DegradedNotice.vue'
 import FilterBar from './FilterBar.vue'
 import FilterMenu from './FilterMenu.vue'
+import ListPager from './ListPager.vue'
 import PaneHeader from './PaneHeader.vue'
 import { useFilters } from '../filters.js'
+import { useFitPages } from '../fit.js'
 import { paneName, SECTORS } from '../panes.js'
-import { byMonth, countText, emptyText, fecha, FUENTES, mergeSectors, tipoOptions, unreachable } from '../pure.js'
+import { countText, emptyText, fecha, FUENTES, mergeSectors, mes, openMonths, tipoOptions, unreachable } from '../pure.js'
 import { source } from '../state.js'
 
 const props = defineProps({
@@ -178,6 +180,9 @@ watch(tipos, (options) => {
 
 const shown = computed(() => matches.value.filter((a) => !tipo.value || a.kind === tipo.value))
 
+const list = ref(null)
+const { visible, page, pages, turn } = useFitPages(computed(() => openMonths(shown.value)), list)
+
 /** The shared tokens, plus the Tipo's — worded as its menu words it. */
 const activeFilters = computed(() => (tipo.value
 	? [...active.value, { id: 'tipo', label: tipos.value.find((o) => o.id === tipo.value)?.label ?? tipo.value }]
@@ -210,22 +215,47 @@ const countLabel = computed(() => countText(chosen.value.map((s) => s.feed), eve
 	}
 }
 
-.epi-month__name {
-	margin: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 2) var(--default-grid-baseline);
+/*
+	Two columns of whole rows, as tall as the window leaves: fit.js reads where each
+	row landed. Space between rows is padding, never margin: a column break swallows a
+	margin, and a page would then hold other rows than the ones measured.
+*/
+.epi-list {
+	flex: 1;
+	/* Taller than the longest title in the narrowest column. In a window too low for
+	   it the pane outgrows the window and scrolls; no row is ever cut. */
+	min-height: calc(var(--default-clickable-area) * 8);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	columns: 2;
+	column-gap: calc(var(--default-grid-baseline) * 8);
+	column-fill: auto;
+	overflow: clip;
+}
+
+.epi-list__row {
+	break-inside: avoid;
+}
+
+/* One column that scrolls with the pane, on the app's one breakpoint. */
+@media (max-width: 1024px) {
+	.epi-list {
+		flex: none;
+		min-height: 0;
+		columns: auto;
+	}
+}
+
+.epi-month {
+	margin: 0;
+	padding: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 2) var(--default-grid-baseline);
 	font-size: inherit;
 	color: var(--color-text-maxcontrast);
 }
 
-.epi-month__name::first-letter {
+.epi-month::first-letter {
 	text-transform: uppercase;
-}
-
-.epi-list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
 }
 
 .epi-alert__when {

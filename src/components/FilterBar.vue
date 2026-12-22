@@ -43,8 +43,8 @@
 		<!--
 			What is narrowing the list, and the way to undo it.
 
-			A labelled group and NOT a second live region: the count above is the only one
-			this app has, and making every keystroke announce a sentence naming four
+			A labelled group and NOT a second live region: the count above already
+			speaks, and making every keystroke announce a sentence naming four
 			filters is worse than announcing a number. These are reachable, named and
 			operable; they are not shouted.
 

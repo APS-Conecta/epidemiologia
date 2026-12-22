@@ -216,20 +216,13 @@ export function mergeSectors(sectors) {
 }
 
 /**
- * An ordered list cut where its month changes: [{ id, label, items }].
+ * An ordered list whose first item of each month carries that month's name in
+ * `opens`; on the others it is empty.
  *
- * @param items
+ * @param {Array} items - alerts, newest first
  */
-export function byMonth(items) {
-	const months = []
-	for (const item of items) {
-		if (months.at(-1)?.id !== item.month) {
-			months.push({ id: item.month, label: mes(item.month), items: [] })
-		}
-		months.at(-1).items.push(item)
-	}
-
-	return months
+export function openMonths(items) {
+	return items.map((item, i) => ({ ...item, opens: item.month === items[i - 1]?.month ? '' : mes(item.month) }))
 }
 
 /**

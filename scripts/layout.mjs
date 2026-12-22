@@ -30,9 +30,14 @@ if (!baseUrl || !user || !password) {
  * rather than seen. A headless viewport has no such floor.
  */
 const VIEWPORTS = [
-	{ w: 360, h: 740 },
+	{ w: 360, h: 640 },
+	{ w: 390, h: 844 },
 	{ w: 768, h: 900 },
-	{ w: 1366, h: 768 },
+	// 1366×650 at 125 % zoom: too low to fill, so it may scroll, and still cuts nothing.
+	{ w: 1093, h: 520 },
+	{ w: 1366, h: 650 },
+	{ w: 1440, h: 900 },
+	{ w: 1920, h: 1080 },
 ]
 
 let failures = 0
@@ -220,7 +225,7 @@ function INSPECT(paneIndex) {
 	 *
 	 * #81 fixed seven accessibility defects and left nothing watching them, so the
 	 * count's live region survived only because nobody happened to touch it. It is
-	 * still the ONLY live region in the app: without it, typing in Buscar tells a
+	 * the one that speaks of filtering: without it, typing in Buscar tells a
 	 * screen-reader user nothing at all, not even that the list fell to zero.
 	 *
 	 * The token group is checked for a name rather than for existence — it is absent
@@ -232,7 +237,7 @@ function INSPECT(paneIndex) {
 	if (bar) {
 		const live = bar.querySelector('[role="status"][aria-live]')
 		if (!live) {
-			a11y.push('the toolbar has no live region — the result count is the only thing this app announces (#81)')
+			a11y.push('the toolbar has no live region — nothing says how many alerts a filter leaves (#81)')
 		}
 	}
 	// The active-filter group is NOT checked here. It does not exist until something
@@ -434,6 +439,73 @@ function fuenteState(page, fuente) {
 }
 
 /**
+ * Every entry Alertas shows, read as a person does: page by page with «Siguiente».
+ *
+ * Runs in the page. On a computer each page must hold whole entries in a window that
+ * does not scroll (one under 600px high may), with focus left on the button; at
+ * 1024px or less there is one page of one column, and it scrolls.
+ *
+ * @param {number} paneIndex - Alertas' place among the panes
+ * @return {Promise<object>} `{ listed, pages, wrong }`: the URLs in order, the pages
+ * turned, and one complaint per rule broken.
+ */
+async function READ_PAGES(paneIndex) {
+	const pane = document.querySelectorAll('.epi > section')[paneIndex]
+	const wide = matchMedia('(min-width: 1025px)').matches
+	const main = pane.closest('main')
+	const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+	const listed = []
+	const wrong = []
+	await settle()
+	for (let n = 1; ; n++) {
+		const list = pane.querySelector('.epi-list').getBoundingClientRect()
+		for (const row of pane.querySelectorAll('.epi-list > li')) {
+			const link = row.querySelector('a')
+			const box = row.getBoundingClientRect()
+			listed.push(link.getAttribute('href'))
+			if (box.bottom > list.bottom + 1 || box.right > list.right + 1 || row.getClientRects().length > 1) {
+				wrong.push(`page ${n} cuts "${link.textContent.trim().slice(0, 40)}"`)
+			}
+		}
+		if (wide && innerHeight >= 600 && main.scrollHeight > main.clientHeight + 1) {
+			wrong.push(`page ${n} scrolls: ${main.scrollHeight}px in ${main.clientHeight}px`)
+		}
+		const pager = pane.querySelector('.epi-pager')
+		if (getComputedStyle(pager).visibility === 'hidden' || getComputedStyle(pager).display === 'none') {
+			const lefts = new Set([...pane.querySelectorAll('.epi-list > li')].map((row) => Math.round(row.getBoundingClientRect().left)))
+			if (!wide && lefts.size > 1) {
+				wrong.push(`${lefts.size} columns on a narrow window`)
+			}
+			if (!wide && list.height > main.clientHeight && main.scrollHeight <= main.clientHeight) {
+				wrong.push('the list is longer than a window that does not scroll')
+			}
+			return { listed, pages: n, wrong }
+		}
+		if (!wide) {
+			wrong.push('a narrow window turns pages')
+		}
+		const said = pager.querySelector('[role="status"]')?.textContent.trim()
+		if (!said?.startsWith(`Página ${n} de `)) {
+			wrong.push(`page ${n} announces "${said}"`)
+		}
+		const next = [...pager.querySelectorAll('button')].at(-1)
+		if (next.getAttribute('aria-disabled') === 'true') {
+			return { listed, pages: n, wrong }
+		}
+		if (n > 200) {
+			wrong.push('«Siguiente» never reaches a last page')
+			return { listed, pages: n, wrong }
+		}
+		next.focus()
+		next.click()
+		await settle()
+		if (document.activeElement !== next) {
+			wrong.push(`turning page ${n} drops the keyboard's focus`)
+		}
+	}
+}
+
+/**
  * Check 12, Inicio's board, which needs clicks and a page as the app left it.
  *
  * One tile per alert sector, in the registry's order (src/panes.js), plus the
@@ -615,9 +687,11 @@ for (const { w, h } of VIEWPORTS) {
 	// 11. a fuente nobody could read is never shown as one with nothing: the pane owes
 	// the warning exactly while a list it shows is degraded, and no empty-content when
 	// all of them are unread.
-	// 14. the list is the payload's, each document once, under its institution's button.
+	// 14. the list is the payload's, each document once, under its institution's button,
+	// over every page; and a filter returns to the first page.
 	await page.reload({ waitUntil: 'load' })
 	await page.waitForFunction((count) => document.querySelectorAll('.epi > section').length === count, PANE_IDS.length, { timeout: 20000 })
+	await page.evaluate((i) => document.querySelectorAll('.app-navigation-entry a, .app-navigation-entry button')[i].click(), paneIndex)
 	for (const group of [null, ...Object.keys(FUENTES)]) {
 		const ids = SECTORS.filter((s) => !group || s.group === group).map((s) => s.id)
 		const label = group ? FUENTES[group].caption : 'Todas'
@@ -629,18 +703,17 @@ for (const { w, h } of VIEWPORTS) {
 			const state = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))
 			return {
 				found: !!radio,
-				listed: [...pane.querySelectorAll('.epi-alert a')].map((a) => a.getAttribute('href')),
 				expected: [...new Set(keys.flatMap((key) => (state[key]?.items ?? []).map((item) => item.url)))],
 				saysEmpty: !!pane.querySelector('.empty-content'),
 				warns: !!pane.querySelector('.epi-notice__link'),
 			}
 		}, { i: paneIndex, ids, label })
-		const wrong = []
+		const { listed, pages, wrong } = await page.evaluate(READ_PAGES, paneIndex)
 		if (!seen.found) {
 			wrong.push('no such institution button')
 		}
-		if (seen.listed.length !== seen.expected.length || seen.expected.some((url) => !seen.listed.includes(url))) {
-			wrong.push(`${seen.listed.length} entries for ${seen.expected.length} documents`)
+		if (listed.length !== seen.expected.length || seen.expected.some((url) => !listed.includes(url))) {
+			wrong.push(`${listed.length} entries for ${seen.expected.length} documents`)
 		}
 		if (seen.warns !== ids.some((id) => states[id].degraded)) {
 			wrong.push(seen.warns ? 'warns while every list answered' : 'a list could not be read and no warning says so')
@@ -651,7 +724,7 @@ for (const { w, h } of VIEWPORTS) {
 		if (wrong.length > 0) {
 			fail(`alertas — ${label}`, wrong)
 		} else {
-			pass(`alertas                    ${label}: ${seen.listed.length} documents, each once`)
+			pass(`alertas                    ${label}: ${listed.length} documents, each once and whole, in ${pages} page(s)`)
 		}
 	}
 
@@ -659,6 +732,7 @@ for (const { w, h } of VIEWPORTS) {
 	const found = await page.evaluate(async (i) => {
 		const pane = document.querySelectorAll('.epi > section')[i]
 		pane.querySelector('.epi-institutions input').click()
+		await new Promise((resolve) => setTimeout(resolve, 100))
 		const row = [...pane.querySelectorAll('.epi-alert__title')].find((a) => a.title !== a.textContent.trim())
 		if (!row) {
 			return null

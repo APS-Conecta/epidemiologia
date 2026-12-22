@@ -14,6 +14,8 @@ made belongs in the commit, the issue, or a comment beside the code.
   document once, with a button per institution; it replaces the six screens the menu had (ADR-0019).
 - **Short titles (#217):** the opening the ISP and the OPS/OMS repeat («Alerta de retiro del mercado N° 42/26 del
   producto farmacéutico…») becomes a small label, and Tipo filters by it; the link's tooltip keeps the whole title.
+- **Alertas fills the window (#218):** two columns of whole entries with «Anterior» and «Siguiente» instead of a long
+  scroll; on a phone it stays one list that scrolls.
 
 ## [0.12.4] — 2026-12-22
 
