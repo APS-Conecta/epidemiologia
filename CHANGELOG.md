@@ -10,6 +10,8 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-22
+
 - **Alertas (#216):** one screen lists the alerts of MINSAL, the ISP and the OPS/OMS together, newest first and each
   document once, with a button per institution; it replaces the six screens the menu had (ADR-0019).
 - **Short titles (#217):** the opening the ISP and the OPS/OMS repeat («Alerta de retiro del mercado N° 42/26 del
