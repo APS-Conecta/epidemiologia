@@ -220,6 +220,11 @@ const down = unreachable([
 		font-size: 1.1em;
 	}
 
+	/* Its longest heading takes one line on a phone. */
+	.epi-inicio__head h2 {
+		font-size: 1.15em;
+	}
+
 	.epi-inicio__weeks {
 		margin-top: calc(var(--default-grid-baseline) * 2);
 		padding-top: calc(var(--default-grid-baseline) * 2);
