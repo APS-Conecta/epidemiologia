@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SECTORS } from '../../src/panes.js'
-import { byMonth, countText, degradedText, describeAlert, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
+import { countText, degradedText, describeAlert, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, openMonths, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
 import * as stateExports from '../../src/state.js'
 import { reports, source } from '../../src/state.js'
 
@@ -173,7 +173,7 @@ describe('countText', () => {
 	})
 })
 
-describe('mergeSectors / byMonth', () => {
+describe('mergeSectors / openMonths', () => {
 	const alert = (url, day) => ({ url, title: url, year: day.slice(0, 4), month: day.slice(0, 7), ...(day.length > 7 && { date: day }) })
 	const sectors = [
 		{ id: 'alerts', group: 'minsal', feed: { items: [alert('oficio', '2026-11'), alert('viejo', '2026-06')] } },
@@ -198,14 +198,13 @@ describe('mergeSectors / byMonth', () => {
 	})
 
 	it('opens a month with the alert that carries no day, and invents none', () => {
-		const november = byMonth(mergeSectors(sectors))[1]
-		expect(november.label).toBe('noviembre de 2026')
-		expect(november.items.map((a) => a.date)).toEqual([undefined, '2026-11-30'])
-	})
-
-	it('cuts the list at each month, losing nothing', () => {
-		const months = byMonth(mergeSectors(sectors))
-		expect(months.map((m) => [m.id, m.items.length])).toEqual([['2026-12', 2], ['2026-11', 2], ['2026-06', 1]])
+		expect(openMonths(mergeSectors(sectors)).map((a) => [a.url, a.opens, a.date])).toEqual([
+			['hantavirus', 'diciembre de 2026', '2026-12-11'],
+			['retiro', '', '2026-12-10'],
+			['oficio', 'noviembre de 2026', undefined],
+			['nota', '', '2026-11-30'],
+			['viejo', 'junio de 2026', undefined],
+		])
 	})
 })
 

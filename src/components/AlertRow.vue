@@ -15,7 +15,7 @@
 	about it.
 -->
 <template>
-	<li class="epi-alert">
+	<div class="epi-alert">
 		<a
 			class="epi-alert__title"
 			:href="url"
@@ -25,7 +25,7 @@
 		<p v-if="$slots.meta" class="epi-alert__meta">
 			<slot name="meta" />
 		</p>
-	</li>
+	</div>
 </template>
 
 <script setup>
@@ -39,7 +39,7 @@ defineProps({
 
 <style scoped>
 .epi-alert {
-	padding: calc(var(--default-grid-baseline) * 2.5) calc(var(--default-grid-baseline) * 2);
+	padding: calc(var(--default-grid-baseline) * 1.5) calc(var(--default-grid-baseline) * 2);
 	border-bottom: 1px solid var(--color-border);
 	border-radius: var(--border-radius-element);
 }
@@ -92,6 +92,6 @@ defineProps({
 	align-items: center;
 	gap: calc(var(--default-grid-baseline) * 2);
 	flex-wrap: wrap;
-	margin: calc(var(--default-grid-baseline) * 1.5) 0 0;
+	margin: calc(var(--default-grid-baseline) * .5) 0 0;
 }
 </style>

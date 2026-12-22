@@ -201,11 +201,28 @@ function open(pane, group = null) {
 /* Inicio takes the pane's whole width for its board of tiles. Not its height:
    it used to be held to the viewport so the board never scrolled, and with six
    tiles that squeezed cards shorter than their text, which then ran over the
-   card below (#20 measured the same below 1024px). It scrolls like every other
-   pane now — see InicioPane's .epi-inicio. */
+   card below (#20 measured the same below 1024px). It scrolls
+   now — see InicioPane's .epi-inicio. */
 .epi:has(> .epi-inicio:not([style*="display: none"])) {
 	max-width: none;
 	padding-bottom: calc(var(--default-grid-baseline) * 6);
+}
+
+/* A pane that fills the window is as tall as the content area and scrolls nothing,
+   until the window is too low for its list's own minimum (ADR-0019). */
+@media (min-width: 1025px) {
+	.epi:has(> .epi-fill:not([style*="display: none"])) {
+		box-sizing: border-box;
+		height: 100%;
+		max-width: none;
+		padding-bottom: calc(var(--default-grid-baseline) * 3);
+	}
+
+	.epi-fill {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
 }
 
 .epi-nav-footer {
