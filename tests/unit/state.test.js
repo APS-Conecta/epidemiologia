@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SECTORS } from '../../src/panes.js'
-import { countText, degradedText, describeAlert, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, openMonths, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
+import { countText, dateParts, degradedText, describeAlert, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, openMonths, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
 import * as stateExports from '../../src/state.js'
 import { reports, source } from '../../src/state.js'
 
@@ -208,18 +208,35 @@ describe('mergeSectors / openMonths', () => {
 	})
 })
 
+describe('dateParts', () => {
+	it('splits the day from its month, and says the year only when it is not this one', () => {
+		expect(dateParts({ date: '2026-12-04', month: '2026-12', year: '2026' }, 2026)).toEqual({ day: '4', month: 'dic', year: '' })
+		expect(dateParts({ date: '2025-09-19', month: '2025-09', year: '2025' }, 2026)).toEqual({ day: '19', month: 'sep', year: '2025' })
+	})
+
+	it('gives no day where the publisher gives none', () => {
+		expect(dateParts({ month: '2026-11', year: '2026' }, 2026).day).toBe('')
+	})
+})
+
 describe('unreachable', () => {
 	const at = (id, group, degraded) => ({ id, group, feed: { items: [], degraded } })
 
 	it('names an institution once, whatever number of its lists failed', () => {
 		expect(unreachable([at('isp_anamed', 'isp', true), at('isp_cosmetics', 'isp', true), at('paho_alerts', 'ops', false)]))
-			.toEqual([{ name: 'el ISP', url: SITIOS.isp_anamed }])
+			.toEqual([{ name: 'el ISP', url: SITIOS.isp_anamed, kept: false }])
+	})
+
+	it('says a last copy is kept when any of the lists that failed holds one', () => {
+		const kept = { id: 'isp_cosmetics', group: 'isp', feed: { items: [{}], degraded: true } }
+		expect(unreachable([at('isp_anamed', 'isp', true), kept])[0].kept).toBe(true)
+		expect(degradedText('el ISP', true)).toBe('No hemos podido contactar con el ISP. Mostramos la última copia: puede faltar lo más reciente.')
 	})
 
 	// Its page fails alone: "MINSAL" would doubt the alertas vigentes that did answer.
 	it('names the Departamento de Epidemiología apart from MINSAL', () => {
 		expect(unreachable([at('alerts', 'minsal', false), at('epi_alerts', 'minsal', true)]))
-			.toEqual([{ name: 'el Departamento de Epidemiología del MINSAL', url: SITIOS.epi_alerts }])
+			.toEqual([{ name: 'el Departamento de Epidemiología del MINSAL', url: SITIOS.epi_alerts, kept: false }])
 	})
 })
 

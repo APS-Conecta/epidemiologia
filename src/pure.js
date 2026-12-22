@@ -24,8 +24,8 @@ export { fold }
  * docblock is the sentence-level rationale.
  *
  * Keyed by a sector's group (src/panes.js). `caption` is the publisher standing
- * alone, with no article: Alertas' institution buttons and entries and Inicio's
- * tiles all read it, so they cannot name one publisher two ways.
+ * alone, with no article: Alertas' institution buttons and every entry
+ * read it, so they cannot name one publisher two ways.
  */
 export const FUENTES = {
 	minsal: {
@@ -131,10 +131,13 @@ export { mes }
  * "contactar con", not "contactar a": the article differs between "MINSAL" and
  * "el ISP", and one sentence that works for both beats two that drift.
  *
- * @param fuente
+ * @param {string} fuente - who, named mid-sentence
+ * @param {boolean} kept - whether what is shown is a last copy, rather than nothing
  */
-export function degradedText(fuente) {
-	return t('epidemiologia', 'No hemos podido contactar con {fuente}, así que esta lista puede estar incompleta.', { fuente })
+export function degradedText(fuente, kept) {
+	return kept
+		? t('epidemiologia', 'No hemos podido contactar con {fuente}. Mostramos la última copia: puede faltar lo más reciente.', { fuente })
+		: t('epidemiologia', 'No hemos podido contactar con {fuente}, así que esta lista puede estar incompleta.', { fuente })
 }
 
 /**
@@ -226,7 +229,31 @@ export function openMonths(items) {
 }
 
 /**
- * Who could not be reached among these sectors, once each: [{ name, url }].
+ * An alert's date as the column beside it shows it: `{ day, month, year }`.
+ *
+ * No day where the publisher gives none, and the year only when it is not this one:
+ * a page can start in the middle of a month, far from the heading that names it.
+ *
+ * @param {object} item - one alert
+ * @param item.date
+ * @param item.month
+ * @param item.year
+ * @param {number} thisYear - the reader's current year
+ */
+export function dateParts({ date, month, year }, thisYear) {
+	return {
+		day: date ? String(Number(date.slice(8))) : '',
+		month: mes(month).slice(0, 3),
+		year: Number(year) === thisYear ? '' : year,
+	}
+}
+
+/** The weeks shown in a row; a screen that keeps older ones offers them apart. */
+export const LATEST_WEEKS = 7
+
+/**
+ * Who could not be reached among these sectors, once each: [{ name, url, kept }],
+ * `kept` where a last copy of theirs is still shown.
  *
  * The Departamento de Epidemiología is named apart from MINSAL because its page
  * fails on its own: "MINSAL" would doubt the alertas vigentes beside it.
@@ -239,12 +266,13 @@ export function unreachable(sectors) {
 		const name = id === 'epi_alerts'
 			? t('epidemiologia', 'el Departamento de Epidemiología del MINSAL')
 			: FUENTES[group].name
-		if (feed.degraded && !names.has(name)) {
-			names.set(name, SITIOS[id])
+		if (feed.degraded) {
+			const { url = SITIOS[id], kept = false } = names.get(name) ?? {}
+			names.set(name, { url, kept: kept || feed.items.length > 0 })
 		}
 	}
 
-	return [...names].map(([name, url]) => ({ name, url }))
+	return [...names].map(([name, rest]) => ({ name, ...rest }))
 }
 
 /**

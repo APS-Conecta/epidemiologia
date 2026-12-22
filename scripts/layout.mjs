@@ -101,10 +101,12 @@ function INSPECT(paneIndex) {
 		}
 	}
 
-	// 2. no two cards drawn on top of each other. Compared only within a column,
+	// 2. no two cards (the highlighted alert, an entry, a week) drawn on top of
+	//    each other. Compared only within a column,
 	//    because side-by-side cards legitimately share a vertical band.
 	const overlap = []
-	const cards = [...pane.querySelectorAll('.epi-card')].map(box).sort((a, b) => a.top - b.top)
+	const CARDS = '.epi-lead, .epi-alert, .epi-week'
+	const cards = [...pane.querySelectorAll(CARDS)].map(box).sort((a, b) => a.top - b.top)
 	for (let i = 1; i < cards.length; i++) {
 		const [prev, cur] = [cards[i - 1], cards[i]]
 		if (Math.abs(cur.left - prev.left) < 2 && cur.top < prev.bottom - 1) {
@@ -119,7 +121,7 @@ function INSPECT(paneIndex) {
 	//    ISP titles ran hundreds of pixels past their cards, and this gate passed —
 	//    check 1 looks at widths and the loop above compares the boxes, not what is
 	//    drawn in them. One complaint per card; 1px boxes are visually-hidden text.
-	for (const card of pane.querySelectorAll('.epi-card')) {
+	for (const card of pane.querySelectorAll(CARDS)) {
 		const c = box(card)
 		for (const e of card.querySelectorAll('*')) {
 			const r = box(e)
@@ -506,74 +508,105 @@ async function READ_PAGES(paneIndex) {
 }
 
 /**
- * Check 12, Inicio's board, which needs clicks and a page as the app left it.
+ * Check 12, Inicio, on a page as the app left it: what it leads with, what it says
+ * could not be read, that no entry is cut and, where it must not, that nothing scrolls.
  *
- * One tile per alert sector, in the registry's order (src/panes.js), plus the
- * informe's card; each tile is gold exactly when its own fuente is degraded in the
- * payload — a key the page does not carry reads as degraded too (L3-14) — and its
- * button opens Alertas alone, on the tile's publisher.
+ * Runs in the page.
+ *
+ * @param {object} options - `mayScroll`: whether this window is too small to hold it
+ * @param options.mayScroll
+ * @return {string[]} One complaint per rule broken.
+ */
+function INSPECT_INICIO({ mayScroll }) {
+	const wrong = []
+	const state = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))
+	const pane = document.querySelector('.epi > section.epi-inicio')
+	const main = pane.closest('main')
+	const shows = (e) => !!e && e.getClientRects().length > 0
+	const feed = (id) => state[id] ?? { items: [], degraded: true }
+	const urls = (ids) => new Set(ids.flatMap((id) => feed(id).items.map((item) => item.url)))
+	const minsal = urls(['alerts', 'epi_alerts'])
+
+	const lead = pane.querySelector('.epi-lead')
+	if (shows(lead) !== (minsal.size > 0)) {
+		wrong.push(`${minsal.size} alertas del MINSAL and ${lead ? 'a' : 'no'} highlighted one`)
+	}
+	if (minsal.size > 1 && !pane.querySelector('.epi-inicio__also').textContent.includes(`Ver las ${minsal.size} del MINSAL`)) {
+		wrong.push(`the link to MINSAL's list does not say ${minsal.size}`)
+	}
+
+	const notices = pane.querySelectorAll('.notecard')
+	const failed = ['alerts', 'isp_anamed', 'isp_pharmacovigilance', 'isp_cosmetics', 'paho_alerts', 'reports'].some((id) => feed(id).degraded)
+	if (notices.length !== (failed ? 1 : 0)) {
+		wrong.push(`${notices.length} notices while ${failed ? 'a source could not' : 'every source could'} be read`)
+	}
+	if (/no trae|Sin alertas/.test(pane.querySelector('.epi-inicio__column').textContent) !== (!minsal.size && !feed('alerts').degraded)) {
+		wrong.push('it says MINSAL has no alerts exactly when its page did not answer so')
+	}
+
+	const latest = pane.querySelector('.epi-inicio__latest')
+	if (urls(['isp_anamed', 'isp_pharmacovigilance', 'isp_cosmetics', 'paho_alerts']).size && !latest.children.length) {
+		wrong.push('the latest list is empty while there are alerts to show')
+	}
+	for (const list of pane.querySelectorAll('.epi-inicio__rows')) {
+		const box = list.getBoundingClientRect()
+		for (const row of list.children) {
+			const r = row.getBoundingClientRect()
+			if (r.bottom > box.bottom + 1 || r.right > box.right + 1 || row.getClientRects().length > 1) {
+				wrong.push(`cuts "${row.textContent.trim().slice(0, 40)}"`)
+			}
+		}
+	}
+	// Blocks in the order they are read never overlap, in either column.
+	for (const [above, below] of [['.epi-lead', '.epi-inicio__also'], ['.epi-inicio__column', '.epi-weeks'], ['.epi-inicio__latest', '.epi-weeks'], ['.notecard', '.epi-inicio__board']]) {
+		const [a, b] = [pane.querySelector(above), pane.querySelector(below)]
+		if (shows(a) && shows(b) && a.getBoundingClientRect().bottom > b.getBoundingClientRect().top + 1) {
+			wrong.push(`${above} runs into ${below}`)
+		}
+	}
+	const weeks = [...pane.querySelectorAll('.epi-week')].map((a) => a.getAttribute('href'))
+	if (weeks.join() !== feed('reports').items.slice(0, weeks.length).map((r) => r.url).join() || (feed('reports').items.length && !weeks.length)) {
+		wrong.push('the weeks are not the latest reports')
+	}
+	if (!mayScroll && main.scrollHeight > main.clientHeight + 1) {
+		wrong.push(`scrolls: ${main.scrollHeight}px in ${main.clientHeight}px`)
+	}
+	return wrong
+}
+
+/**
+ * Where Inicio's two links lead: Alertas alone, on the institution named, unfiltered.
  *
  * @param {import('playwright').Page} page - A freshly loaded page, v-show untouched.
- * @return {Promise<string[]>} One complaint per way the board is wrong.
+ * @return {Promise<string[]>} One complaint per link that leads elsewhere.
  */
-async function inspectBoard(page) {
-	const sectors = SECTORS
-	const board = await page.evaluate((keys) => {
-		let state = null
-		try {
-			state = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))
-		} catch {
-			return null
-		}
-		const inicio = document.querySelector('.epi > section.epi-inicio')
-		const tiles = [...(inicio?.querySelectorAll('.epi-inicio__sources > .epi-card') ?? [])]
-
-		return {
-			tiles: tiles.map((tile) => ({
-				name: tile.querySelector('h2')?.textContent.trim() ?? '',
-				degraded: tile.classList.contains('epi-card--degraded'),
-			})),
-			degraded: keys.map((key) => state[key] === undefined || state[key].degraded === true),
-			informe: inicio?.querySelectorAll(':scope > .epi-card').length ?? 0,
-		}
-	}, sectors.map((s) => s.id))
-
-	if (board === null) {
-		return ['the page carries no readable sources state, so the board cannot be checked against it']
-	}
-	const complaints = []
-	if (board.tiles.length !== sectors.length) {
-		complaints.push(`${board.tiles.length} tiles for ${sectors.length} sectors`)
-	}
-	if (board.informe !== 1) {
-		complaints.push(`${board.informe} informe cards below the tiles, not one`)
-	}
-	board.tiles.forEach((tile, i) => {
-		if (i < sectors.length && tile.degraded !== board.degraded[i]) {
-			complaints.push(`"${tile.name}" is ${tile.degraded ? '' : 'not '}marked degraded while ${sectors[i].id} ${board.degraded[i] ? 'is' : 'is not'}`)
-		}
-	})
-
-	for (const [i, sector] of sectors.entries()) {
-		if (i >= board.tiles.length) {
-			break
-		}
-		// Each click starts from Inicio with Alertas left on «Todas» and a search nothing
-		// matches: a dead button, or a link that keeps old filters, cannot pass on what
-		// the tile before it left open.
-		await page.evaluate(async ({ n, alertas }) => {
+async function followInicioLinks(page) {
+	const wrong = []
+	for (const [list, caption] of [['.epi-inicio__also', 'MINSAL'], ['.epi-inicio__list:not(.epi-inicio__also)', 'Todas']]) {
+		// Each click starts from Inicio with Alertas left on another institution and a
+		// search nothing matches: a dead button, or a link that keeps old filters,
+		// cannot pass on what was left open.
+		const present = await page.evaluate(async ({ list, alertas }) => {
 			const nav = document.querySelectorAll('.app-navigation-entry a, .app-navigation-entry button')
 			const pane = document.querySelectorAll('.epi > section')[alertas]
 			nav[alertas].click()
-			pane.querySelector('.epi-institutions input').click()
+			;[...pane.querySelectorAll('.epi-institutions input')].at(-1).click()
 			const search = pane.querySelector('.epi-bar__find input')
 			search.value = 'zzzz'
 			search.dispatchEvent(new Event('input', { bubbles: true }))
 			nav[0].click()
 			await new Promise((resolve) => setTimeout(resolve, 50))
-			document.querySelectorAll('.epi-inicio .epi-inicio__sources > .epi-card')[n].querySelector('.epi-card__more').click()
-		}, { n: i, alertas: PANE_IDS.indexOf('alertas') })
-		const caption = FUENTES[sector.group].caption
+			const link = document.querySelector(`.epi-inicio ${list} .epi-inicio__head button`)
+			link?.click()
+			return !!link
+		}, { list, alertas: PANE_IDS.indexOf('alertas') })
+		if (!present) {
+			// MINSAL's link stands over its other alerts, and there may be none.
+			if (caption === 'Todas' || await page.evaluate(() => !!document.querySelector('.epi-inicio__also'))) {
+				wrong.push(`no link beside ${list}`)
+			}
+			continue
+		}
 		const opened = await page.waitForFunction(({ index, label }) => {
 			const sections = [...document.querySelectorAll('.epi > section')]
 			const shown = sections.filter((section) => getComputedStyle(section).display !== 'none')
@@ -582,11 +615,75 @@ async function inspectBoard(page) {
 				&& shown[0].querySelector('.epi-bar__find input').value === ''
 		}, { index: PANE_IDS.indexOf('alertas'), label: caption }, { timeout: 3000 }).then(() => true).catch(() => false)
 		if (!opened) {
-			complaints.push(`tile ${i + 1}, "${board.tiles[i].name}", does not open Alertas alone, unfiltered, on ${caption}`)
+			wrong.push(`the link beside ${list} does not open Alertas alone, unfiltered, on ${caption}`)
 		}
 	}
+	return wrong
+}
 
-	return complaints
+/**
+ * The states a healthy instance cannot show, written into the page's own payload.
+ */
+const STATES = {
+	'the ISP down': (sources) => ['isp_anamed', 'isp_pharmacovigilance', 'isp_cosmetics', 'reports'].forEach((id) => {
+		sources[id].degraded = true
+	}),
+	'every source down': (sources) => Object.values(sources).forEach((feed) => {
+		feed.degraded = true
+	}),
+	'MINSAL never read, the Departamento with nothing': (sources) => {
+		Object.assign(sources.alerts, { items: [], fetched_at: null, degraded: true })
+		Object.assign(sources.epi_alerts, { items: [], degraded: false })
+	},
+	'MINSAL with nothing, the Departamento never read': (sources) => {
+		Object.assign(sources.alerts, { items: [], degraded: false })
+		Object.assign(sources.epi_alerts, { items: [], fetched_at: null, degraded: true })
+	},
+	'a newest title of 170 characters': (sources) => {
+		Object.assign(sources.isp_anamed.items[0] ?? {}, { title: 'AMPLIACIÓN Nº 1 DE ALERTA DE RETIRO DEL MERCADO '.repeat(4).slice(0, 170), date: '2099-12-31', month: '2099-12', year: '2099' })
+	},
+	'nothing ever read': (sources) => Object.values(sources).forEach((feed) => {
+		Object.assign(feed, { items: [], fetched_at: null, degraded: true })
+	}),
+}
+
+/**
+ * Load the app with its sources changed, as if the server had sent them so.
+ *
+ * @param {import('playwright').Page} page - The page under test.
+ * @param {(sources: object) => void} change - Edits the payload in place.
+ */
+async function loadWith(page, change) {
+	const app = '**/apps/epidemiologia/'
+	await page.route(app, async (route) => {
+		const response = await route.fetch()
+		const body = (await response.text()).replace(/(id="initial-state-epidemiologia-sources" value=")([^"]+)/, (_, open, value) => {
+			const sources = JSON.parse(Buffer.from(value, 'base64'))
+			change(sources)
+			// Escaped to ASCII as PHP writes it: the page reads it with atob, which garbles anything else.
+			const json = JSON.stringify(sources).replace(/[\u0080-\uFFFF]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
+			return open + Buffer.from(json).toString('base64')
+		})
+		await route.fulfill({ response, body })
+	})
+	await openApp(page)
+	await page.unroute(app)
+}
+
+/**
+ * @param {import('playwright').Page} page - The page under test.
+ */
+async function openApp(page) {
+	await page.goto(`${baseUrl}/apps/epidemiologia/`, { waitUntil: 'load' })
+	// The panes are rendered by Vue after load, so wait for the thing itself
+	// rather than for a duration. The count is the registry's ids (src/panes.js):
+	// no independent literal to disagree with it (L3-18).
+	await page.waitForFunction(
+		(count) => document.querySelectorAll('.epi > section').length === count,
+		PANE_IDS.length,
+		{ timeout: 20000 },
+	)
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 }
 
 const browser = await chromium.launch()
@@ -605,32 +702,41 @@ console.log(`\nEpidemiología — layout at ${baseUrl}\n`)
 
 for (const { w, h } of VIEWPORTS) {
 	await page.setViewportSize({ width: w, height: h })
-	await page.goto(`${baseUrl}/apps/epidemiologia/`, { waitUntil: 'load' })
-	// The panes are rendered by Vue after load, so wait for the thing itself
-	// rather than for a duration — a sleep long enough to be safe here would be
-	// long enough to make the whole run tedious. The count is the registry's
-	// ids (src/panes.js): no independent literal to disagree with it (L3-18).
-	await page.waitForFunction(
-		(count) => document.querySelectorAll('.epi > section').length === count,
-		PANE_IDS.length,
-		{ timeout: 20000 },
-	)
-
 	console.log(`  \x1b[1m${w}×${h}\x1b[0m`)
 
 	// Check 12 first, while the page is as the app left it: the loops below force
 	// every pane's display by hand, and this one needs v-show alone deciding which
-	// pane shows.
-	const board = await inspectBoard(page)
-	if (board.length === 0) {
-		pass(`${'Inicio'.padEnd(26)} one tile per sector, degraded as its fuente, each opening Alertas on its publisher`)
+	// pane shows. The states a healthy instance cannot show come before the real one.
+	const small = h < 600 || (w < 1025 && h < 800)
+	for (const [state, change] of [...Object.entries(STATES), ['as read', () => {}]]) {
+		await loadWith(page, change)
+		// A phone shows the longest title whole rather than none, and scrolls for it.
+		const mayScroll = small || (w < 768 && state.startsWith('a newest title'))
+		const wrong = await page.evaluate(INSPECT_INICIO, { mayScroll })
+		if (wrong.length > 0) {
+			fail(`Inicio — ${state}`, wrong)
+		} else {
+			pass(`${'Inicio'.padEnd(26)} ${state}: whole entries, one notice at most${mayScroll ? '' : ', no scroll'}`)
+		}
+	}
+	const links = await followInicioLinks(page)
+	if (links.length > 0) {
+		fail('Inicio — a link leads elsewhere', links)
 	} else {
-		board.forEach((c) => fail('Inicio — the hero board', [c]))
+		pass(`${'Inicio'.padEnd(26)} its links open Alertas on what they name, unfiltered`)
 	}
 
 	const count = await page.evaluate(() => document.querySelectorAll('.epi > section').length)
 
 	for (let i = 0; i < count; i++) {
+		// Shown first and read two frames later: a list that fits its rows to the window
+		// can only measure them once its pane shows.
+		await page.evaluate((shown) => {
+			document.querySelectorAll('.epi > section').forEach((p, j) => {
+				p.style.display = j === shown ? '' : 'none'
+			})
+			return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+		}, i)
 		const r = await page.evaluate(INSPECT, i)
 		const problems = [
 			...r.overflow.map((d) => ['content wider than its pane', d]),

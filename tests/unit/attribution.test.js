@@ -49,7 +49,7 @@ describe('attribution', () => {
 		// "el ISP", with the article: the constants document that the article
 		// differs between "MINSAL" and "el ISP" (L3-20 — FUENTES, in
 		// src/pure.js), and every pane carries the constant, never a literal.
-		expect(src('components/ReportPane.vue')).toContain(':sources="[{ name: FUENTES.isp.name, url: SITIOS.reports }]"')
+		expect(src('components/ReportPane.vue')).toContain(':sources="[{ name: FUENTES.isp.name, url: SITIOS.reports, kept: reports.items.length > 0 }]"')
 
 		// Every sector has a publisher to name and a page to send its reader to.
 		for (const { id, group } of SECTORS) {
@@ -65,11 +65,10 @@ describe('attribution', () => {
 	})
 
 	// Two copies of "ISP" is how two surfaces come to disagree about who publishes a
-	// document: each entry, each button and each tile reads the one caption.
+	// document: each entry and each button reads the one caption.
 	it('names each publisher the same way on every surface', () => {
 		expect(SECTORS.map(({ group }) => FUENTES[group].caption)).toEqual(['MINSAL', 'MINSAL', 'ISP', 'ISP', 'ISP', 'OPS/OMS'])
-		expect(src('components/AlertsPane.vue')).toContain('{{ FUENTES[alert.group].caption }}')
+		expect(src('components/AlertRow.vue')).toContain('{{ FUENTES[alert.group].caption }}')
 		expect(src('components/AlertsPane.vue')).toContain(':label="fuente.caption"')
-		expect(src('components/InicioPane.vue')).toContain('publisher: fuente.caption')
 	})
 })
