@@ -9,6 +9,7 @@ namespace OCA\Epidemiologia\Service;
 
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\Http\Client\IClient;
+use OCP\Http\Client\IResponse;
 use OCP\ICertificateManager;
 use OCP\ITempManager;
 use Throwable;
@@ -22,8 +23,8 @@ use Throwable;
  * generic outage. Importing the intermediate by hand fixes one instance and
  * pins one issuer; the publisher rotates on its own schedule (2026-09-15,
  * 2026-11-12). Carrying the intermediate here is what makes a fresh install on
- * ANY machine work with no provisioning step, and renew() replaces it when the
- * publisher rotates.
+ * ANY machine work with no provisioning step, and get() replaces it when the
+ * publisher rotates (ADR-0018).
  *
  * This is NOT a way around verification. A certificate placed in a CAfile is
  * trusted by OpenSSL as an additional anchor, not merely as chain-completion
@@ -39,12 +40,60 @@ class CertificateBundle {
 	private const MAX_BYTES = 65536;
 	/** App config: the intermediate renew() fetched, PEM. Survives app updates, unlike the temp dir. */
 	private const RENEWED = 'isp_intermediate';
+	/** App config: the last ISP request failed verification, renewal included. */
+	private const UNVERIFIED = 'isp_unverified';
 
 	public function __construct(
 		private ICertificateManager $certificates,
 		private ITempManager $temp,
 		private IAppConfig $config,
 	) {
+	}
+
+	/**
+	 * A GET, verified against path(). When the ISP's certificate fails
+	 * verification, the intermediate is renewed and the request repeated once
+	 * (ADR-0018). Another host's certificate is not the ISP's to renew: an
+	 * informe's document address is whatever the feed names.
+	 *
+	 * @param array<string, mixed> $options
+	 */
+	public function get(IClient $client, string $url, array $options): IResponse {
+		if (parse_url($url, PHP_URL_HOST) !== self::HOST) {
+			return $this->verified($client, $url, $options);
+		}
+
+		try {
+			try {
+				$response = $this->verified($client, $url, $options);
+			} catch (Throwable $e) {
+				if (!self::isUnverified($e) || !$this->renew($client)) {
+					throw $e;
+				}
+				$response = $this->verified($client, $url, $options);
+			}
+			$this->config->setAppValueBool(self::UNVERIFIED, false);
+
+			return $response;
+		} catch (Throwable $e) {
+			$this->config->setAppValueBool(self::UNVERIFIED, self::isUnverified($e));
+
+			throw $e;
+		}
+	}
+
+	/** Whether the ISP's certificate is what stops its fuentes from being read. */
+	public function unverified(): bool {
+		return $this->config->getAppValueBool(self::UNVERIFIED);
+	}
+
+	/** @param array<string, mixed> $options */
+	private function verified(IClient $client, string $url, array $options): IResponse {
+		return $client->get($url, ['verify' => $this->path()] + $options);
+	}
+
+	private static function isUnverified(Throwable $e): bool {
+		return str_contains($e->getMessage(), 'cURL error 60:');
 	}
 
 	/** Fetch the intermediate the live leaf names and keep it, only if it is a CA the instance's own roots vouch for. */

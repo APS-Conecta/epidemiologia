@@ -50,13 +50,15 @@ Fetched from the leaf certificate's own AIA "CA Issuers" URL:
 to PEM). Subject: `C = BE, O = GlobalSign nv-sa, CN = GlobalSign GCC R46
 AlphaSSL CA 2025`.
 
-## It will need to be replaced
+## When the ISP changes issuer
 
-The ISP's leaf certificate expires **2027-05-30**. Whoever reissues it may
-switch to a different intermediate — this file pins one issuer, and nothing
-in this app detects a rotation. If ISP requests start failing again after
-that date, re-derive the current intermediate's URL directly from the live
-leaf rather than assuming this one is still correct:
+The app replaces the intermediate itself
+([ADR-0018](../docs/adr/0018-the-app-renews-the-isps-intermediate.md)), so a
+rotation needs no release. This file is where a fresh install starts. If the
+renewal fails, Administración → Visión general says so after the next daily
+sondeo; an install that reaches the Internet only through a proxy
+always needs the manual route. To replace the file by hand, read the current
+intermediate's URL from the live leaf:
 
 ```bash
 echo | openssl s_client -connect www.ispch.gob.cl:443 -servername www.ispch.gob.cl 2>/dev/null \

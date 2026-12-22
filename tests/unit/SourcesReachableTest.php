@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Epidemiologia\Tests\Unit;
 
 use OCA\Epidemiologia\Service\AlertRepository;
+use OCA\Epidemiologia\Service\CertificateBundle;
 use OCA\Epidemiologia\Service\IspReportRepository;
 use OCA\Epidemiologia\Service\ProbeRecord;
 use OCA\Epidemiologia\Service\Sources;
@@ -35,6 +36,8 @@ class SourcesReachableTest extends TestCase {
 
 	/** 2026-08-03T12:00:00Z */
 	private const NOW = 1785758400;
+
+	private bool $unverified = false;
 
 	protected function setUp(): void {
 		$this->config = [];
@@ -80,6 +83,14 @@ class SourcesReachableTest extends TestCase {
 
 		self::assertSame(SetupResult::WARNING, $result->getSeverity());
 		self::assertStringContainsString('ISP', (string)$result->getDescription());
+	}
+
+	public function testTheRowNamesTheIspCertificateOnlyWhileItIsTheCause(): void {
+		$this->failing(Sources::REPORTS, days: 3);
+		self::assertStringNotContainsString('certificado', (string)$this->check()->run()->getDescription());
+
+		$this->unverified = true;
+		self::assertStringContainsString('certificado del ISP', (string)$this->check()->run()->getDescription());
 	}
 
 	/**
@@ -228,7 +239,10 @@ class SourcesReachableTest extends TestCase {
 			}
 		}
 
-		return new SourcesReachable($this->probeRecord(), new Sources($this->alertRepositories($minsal), $informes), $this->l10n());
+		$bundle = $this->createMock(CertificateBundle::class);
+		$bundle->method('unverified')->willReturn($this->unverified);
+
+		return new SourcesReachable($this->probeRecord(), new Sources($this->alertRepositories($minsal), $informes), $this->l10n(), $bundle);
 	}
 
 	/** Real, over the shared config double — see ProbeJobTest for why it is not a mock. */

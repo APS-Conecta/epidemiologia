@@ -13,7 +13,9 @@ use OCA\Epidemiologia\Db\AlertMapper;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
+use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use Psr\Log\LoggerInterface;
@@ -419,7 +421,7 @@ class AlertRepository {
 		$client = $this->clients->newClient();
 
 		try {
-			$body = (string)$client->get($url, $this->options())->getBody();
+			$body = (string)$this->ask($client, $url)->getBody();
 		} catch (Throwable $e) {
 			// WordPress answers 404 past its last page: exhaustion, not failure.
 			// Read from the response's status, never from the message's prose.
@@ -568,7 +570,7 @@ class AlertRepository {
 		$this->answered = false;
 
 		try {
-			$response = $client->get($this->fuente->url, $this->options());
+			$response = $this->ask($client, $this->fuente->url);
 			$this->answered = true;
 
 			/*
@@ -672,25 +674,22 @@ class AlertRepository {
 		return ['items' => $items, 'fetched_at' => null];
 	}
 
+	/** A GET, through the Fuente's bundle when its host needs one: the ISP serves only its leaf. */
+	private function ask(IClient $client, string $url): IResponse {
+		return $this->fuente->bundle?->get($client, $url, $this->options()) ?? $client->get($url, $this->options());
+	}
+
 	/**
-	 * Every request's options: bounded, named (UA), and verified against the
-	 * Fuente's bundle when its host needs one — the ISP serves only its leaf,
-	 * so without the bundle every ISP request dies `cURL error 60` on a fresh
-	 * install. `verify => false` is forbidden here as everywhere.
+	 * Every request's options: bounded and named (UA). `verify => false` is
+	 * forbidden here as everywhere.
 	 *
-	 * @return array{timeout: int, headers: array{User-Agent: string}, verify?: string}
+	 * @return array{timeout: int, headers: array{User-Agent: string}}
 	 */
 	private function options(): array {
-		$options = [
+		return [
 			'timeout' => 15,
 			'headers' => ['User-Agent' => self::UA],
 		];
-
-		if ($this->fuente->bundle !== null) {
-			$options['verify'] = $this->fuente->bundle->path();
-		}
-
-		return $options;
 	}
 
 	/**
