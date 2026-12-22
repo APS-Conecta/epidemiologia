@@ -10,7 +10,8 @@
 //
 // Usage: EPI_TOKEN=<token> node scripts/layout.mjs <base-url> <user>
 import { chromium } from 'playwright'
-import { PANE_IDS, PANES } from '../src/panes.js'
+import { PANE_IDS, SECTORS } from '../src/panes.js'
+import { FUENTES } from '../src/pure.js'
 
 // The token comes through the ENVIRONMENT, not argv. A command line is readable from
 // /proc/*/cmdline by any local user for as long as the run lasts, and this one holds a
@@ -193,10 +194,9 @@ function INSPECT(paneIndex) {
 	}
 
 	/*
-	 * 7. the navigation fits its own column (#52, ADR-0008).
+	 * 7. the navigation fits its own column (#52).
 	 *
-	 * ADR-0008 says the groups do not collapse. That is only affordable while the
-	 * rows fit: putting all 24 ISP categories in the column was measured at 1.134px
+	 * The rows never collapse, which is only affordable while they fit: putting all 24 ISP categories in the column was measured at 1.134px
 	 * against a 506px column, which is what forced families instead. So MEASURE it
 	 * rather than assert it in a comment — the number is what the decision rests on,
 	 * and a comment cannot notice when a seventh row is added.
@@ -211,7 +211,7 @@ function INSPECT(paneIndex) {
 		const rows = lists.reduce((sum, l) => sum + l.getBoundingClientRect().height, 0)
 		const column = nav.getBoundingClientRect().height
 		if (rows > column) {
-			fit.push(`the navigation's rows are ${Math.round(rows)}px in a ${Math.round(column)}px column — ADR-0008 says the groups do not collapse, which stops being free here`)
+			fit.push(`the navigation's rows are ${Math.round(rows)}px in a ${Math.round(column)}px column`)
 		}
 	}
 
@@ -434,25 +434,18 @@ function fuenteState(page, fuente) {
 }
 
 /**
- * Check 12, Inicio's hero board, which needs clicks and a page as the app left it.
+ * Check 12, Inicio's board, which needs clicks and a page as the app left it.
  *
  * One tile per alert sector, in the registry's order (src/panes.js), plus the
- * informe's card; each tile says whether its own fuente answered; and each tile's
- * button opens its own pane, headed by the name the tile carries. The three are
- * one walk: tile i is clicked and the registry's i-th sector must be the one pane
- * showing — which proves the order, the wiring and the naming together, without
- * this script knowing a single name (paneName() needs the page's l10n).
- *
- * "Says whether it answered" is compared with the payload, not with a guess: a
- * tile is gold exactly when its fuente is degraded — and a key the page does not
- * carry reads as degraded too (src/state.js, L3-14). From this server four
- * sectors are, so the comparison runs against live data both ways.
+ * informe's card; each tile is gold exactly when its own fuente is degraded in the
+ * payload — a key the page does not carry reads as degraded too (L3-14) — and its
+ * button opens Alertas alone, on the tile's publisher.
  *
  * @param {import('playwright').Page} page - A freshly loaded page, v-show untouched.
  * @return {Promise<string[]>} One complaint per way the board is wrong.
  */
 async function inspectBoard(page) {
-	const sectors = PANES.filter((p) => p.source)
+	const sectors = SECTORS
 	const board = await page.evaluate((keys) => {
 		let state = null
 		try {
@@ -471,7 +464,7 @@ async function inspectBoard(page) {
 			degraded: keys.map((key) => state[key] === undefined || state[key].degraded === true),
 			informe: inicio?.querySelectorAll(':scope > .epi-card').length ?? 0,
 		}
-	}, sectors.map((p) => p.source))
+	}, sectors.map((s) => s.id))
 
 	if (board === null) {
 		return ['the page carries no readable sources state, so the board cannot be checked against it']
@@ -485,7 +478,7 @@ async function inspectBoard(page) {
 	}
 	board.tiles.forEach((tile, i) => {
 		if (i < sectors.length && tile.degraded !== board.degraded[i]) {
-			complaints.push(`"${tile.name}" is ${tile.degraded ? '' : 'not '}marked degraded while ${sectors[i].source} ${board.degraded[i] ? 'is' : 'is not'}`)
+			complaints.push(`"${tile.name}" is ${tile.degraded ? '' : 'not '}marked degraded while ${sectors[i].id} ${board.degraded[i] ? 'is' : 'is not'}`)
 		}
 	})
 
@@ -493,22 +486,31 @@ async function inspectBoard(page) {
 		if (i >= board.tiles.length) {
 			break
 		}
-		await page.evaluate((n) => {
+		// Each click starts from Inicio with Alertas left on «Todas» and a search nothing
+		// matches: a dead button, or a link that keeps old filters, cannot pass on what
+		// the tile before it left open.
+		await page.evaluate(async ({ n, alertas }) => {
+			const nav = document.querySelectorAll('.app-navigation-entry a, .app-navigation-entry button')
+			const pane = document.querySelectorAll('.epi > section')[alertas]
+			nav[alertas].click()
+			pane.querySelector('.epi-institutions input').click()
+			const search = pane.querySelector('.epi-bar__find input')
+			search.value = 'zzzz'
+			search.dispatchEvent(new Event('input', { bubbles: true }))
+			nav[0].click()
+			await new Promise((resolve) => setTimeout(resolve, 50))
 			document.querySelectorAll('.epi-inicio .epi-inicio__sources > .epi-card')[n].querySelector('.epi-card__more').click()
-		}, i)
-		// The object, not the heading alone: an empty heading is falsy, and
-		// waitForFunction would keep waiting on a pane that did open.
-		const opened = await page.waitForFunction((index) => {
+		}, { n: i, alertas: PANE_IDS.indexOf('alertas') })
+		const caption = FUENTES[sector.group].caption
+		const opened = await page.waitForFunction(({ index, label }) => {
 			const sections = [...document.querySelectorAll('.epi > section')]
 			const shown = sections.filter((section) => getComputedStyle(section).display !== 'none')
-			return shown.length === 1 && shown[0] === sections[index]
-				? { heading: shown[0].querySelector('h2, h1')?.textContent.trim() ?? '' }
-				: undefined
-		}, PANE_IDS.indexOf(sector.id), { timeout: 3000 }).then((handle) => handle.jsonValue()).catch(() => null)
-		if (opened === null) {
-			complaints.push(`tile ${i + 1}, "${board.tiles[i].name}", does not open the ${sector.id} pane alone`)
-		} else if (opened.heading !== board.tiles[i].name) {
-			complaints.push(`tile "${board.tiles[i].name}" opens a pane headed "${opened.heading}"`)
+			const on = shown[0]?.querySelector('.epi-institutions input:checked')
+			return shown.length === 1 && shown[0] === sections[index] && on?.closest('label, div')?.textContent.trim() === label
+				&& shown[0].querySelector('.epi-bar__find input').value === ''
+		}, { index: PANE_IDS.indexOf('alertas'), label: caption }, { timeout: 3000 }).then(() => true).catch(() => false)
+		if (!opened) {
+			complaints.push(`tile ${i + 1}, "${board.tiles[i].name}", does not open Alertas alone, unfiltered, on ${caption}`)
 		}
 	}
 
@@ -549,7 +551,7 @@ for (const { w, h } of VIEWPORTS) {
 	// pane shows.
 	const board = await inspectBoard(page)
 	if (board.length === 0) {
-		pass(`${'Inicio'.padEnd(26)} one tile per sector, in order, degraded as its fuente, each opening its pane`)
+		pass(`${'Inicio'.padEnd(26)} one tile per sector, degraded as its fuente, each opening Alertas on its publisher`)
 	} else {
 		board.forEach((c) => fail('Inicio — the hero board', [c]))
 	}
@@ -585,92 +587,100 @@ for (const { w, h } of VIEWPORTS) {
 	// itself, so nothing needs a clean load. The checks keep their numbers; 8
 	// is the retirement's own footprint.)
 
-	// Every pane that carries a toolbar is an alert sector, named here by its registry
-	// id beside the fuente that fills its menus — derived from the registry (src/panes.js),
-	// so a sector is checked the day it is added and no tuple is left to update. The DOM
-	// index is the registry index: App.vue mounts one section per entry, in order.
-	// ReportPane never carried a FilterBar, so the sectors are the whole list.
-	const radioOwners = new Map()
-	for (const { id, source: fuente } of PANES.filter((p) => p.source)) {
-		const paneIndex = PANE_IDS.indexOf(id)
-		const { degraded, empty } = await fuenteState(page, fuente)
-		const { complaints, names } = await inspectMenus(page, paneIndex, empty)
-		if (empty) {
-			skip(`${id.padEnd(26)} the fuente ${fuente} ${degraded ? 'is degraded' : 'answered'} with no items: not checking the counts in its filter menus`)
-		}
-		// Not an `else`: the complaints that survive an empty fuente — a pane with no
-		// menus at all, an `undefined` label — are still failures. And no pass is
-		// printed beside the skip, because a check nobody made is not a check that held.
-		if (complaints.length > 0) {
-			complaints.forEach((c) => fail(`${id} — count missing`, [c]))
-		} else if (!empty) {
-			pass(`${id.padEnd(26)} counts in the filter menus`)
-		}
+	// Alertas is the one pane with a toolbar. Reloaded, because the loop above forced
+	// every pane's display by hand.
+	const paneIndex = PANE_IDS.indexOf('alertas')
+	const states = Object.fromEntries(await Promise.all(SECTORS.map(async (s) => [s.id, await fuenteState(page, s.id)])))
+	const empty = SECTORS.every((s) => states[s.id].empty)
+	await page.evaluate((i) => document.querySelectorAll('.app-navigation-entry a, .app-navigation-entry button')[i]?.click(), paneIndex)
+	const { complaints, names } = await inspectMenus(page, paneIndex, empty)
+	if (empty) {
+		skip('alertas                    no fuente carries an item: not checking the counts in its filter menus')
+	}
+	if (complaints.length > 0) {
+		complaints.forEach((c) => fail('alertas — count missing', [c]))
+	} else if (!empty) {
+		pass('alertas                    counts in the filter menus')
+	}
 
-		/*
-		 * 10. one radio group per menu, per pane.
-		 *
-		 * Every sector is one AlertsPane and all six are mounted at once (v-show), while
-		 * a native radio's `name` is document-wide: a name two panes render is ONE group
-		 * spanning both, and choosing a year on one unticks the other's. The names carry
-		 * the pane id; this is the place they are seen rendered. Read off every menu the
-		 * loop above opened — a degraded pane's menus still render their "todo" radio —
-		 * and two menus of one pane sharing a name is the same fault (FilterMenu's prop).
-		 */
-		const shared = names.filter((name, i) => radioOwners.has(name) || names.indexOf(name) !== i)
-		if (shared.length > 0) {
-			fail(`${id} — a radio group shared across menus`, shared.map((n) => (radioOwners.has(n)
-				? `"${n}" is also ${radioOwners.get(n)}'s`
-				: `"${n}" names two of this pane's menus`)))
-		} else if (names.length > 0) {
-			pass(`${id.padEnd(26)} radio groups of its own (${names.join(', ')})`)
-		}
-		names.forEach((name) => radioOwners.set(name, radioOwners.get(name) ?? id))
+	// 10. one radio group per menu: a native radio's `name` is document-wide, so two
+	// menus sharing one would untick each other.
+	const shared = names.filter((name, i) => names.indexOf(name) !== i)
+	if (shared.length > 0) {
+		fail('alertas — a radio group shared across menus', shared)
+	} else if (names.length > 0) {
+		pass(`alertas                    radio groups of its own (${names.join(', ')})`)
+	}
 
-		/*
-		 * 11. a fuente nobody could read is never shown as a fuente with nothing.
-		 *
-		 * Degraded with zero items, the pane owes its reader the warning and nothing
-		 * else: an "Sin alertas" beside it is the publisher-said-zero claim L3-14 exists
-		 * to refuse. From a datacentre four sectors are in exactly this state (a
-		 * Cloudflare 403, an ISP timeout), so this runs against live data rather than a
-		 * hypothetical. A fuente that answered, or serves a last copy, cannot be in it.
-		 */
-		if (!degraded || !empty) {
-			skip(`${id.padEnd(26)} the fuente ${fuente} ${degraded ? 'serves its last copy' : 'answered'}: no unread, empty state to check`)
-		} else if (await page.evaluate((i) => !!document.querySelectorAll('.epi > section')[i].querySelector('.empty-content'), paneIndex)) {
-			fail(`${id} — a fuente nobody could read is shown as empty`, ['the pane renders an empty-content block beside the degraded notice'])
+	// 11. a fuente nobody could read is never shown as one with nothing: the pane owes
+	// the warning exactly while a list it shows is degraded, and no empty-content when
+	// all of them are unread.
+	// 14. the list is the payload's, each document once, under its institution's button.
+	await page.reload({ waitUntil: 'load' })
+	await page.waitForFunction((count) => document.querySelectorAll('.epi > section').length === count, PANE_IDS.length, { timeout: 20000 })
+	for (const group of [null, ...Object.keys(FUENTES)]) {
+		const ids = SECTORS.filter((s) => !group || s.group === group).map((s) => s.id)
+		const label = group ? FUENTES[group].caption : 'Todas'
+		const seen = await page.evaluate(async ({ i, ids: keys, label: text }) => {
+			const pane = document.querySelectorAll('.epi > section')[i]
+			const radio = [...pane.querySelectorAll('.epi-institutions input')].find((e) => e.closest('label, div').textContent.trim() === text)
+			radio?.click()
+			await new Promise((resolve) => setTimeout(resolve, 100))
+			const state = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))
+			return {
+				found: !!radio,
+				listed: [...pane.querySelectorAll('.epi-alert a')].map((a) => a.getAttribute('href')),
+				expected: [...new Set(keys.flatMap((key) => (state[key]?.items ?? []).map((item) => item.url)))],
+				saysEmpty: !!pane.querySelector('.empty-content'),
+				warns: !!pane.querySelector('.epi-notice__link'),
+			}
+		}, { i: paneIndex, ids, label })
+		const wrong = []
+		if (!seen.found) {
+			wrong.push('no such institution button')
+		}
+		if (seen.listed.length !== seen.expected.length || seen.expected.some((url) => !seen.listed.includes(url))) {
+			wrong.push(`${seen.listed.length} entries for ${seen.expected.length} documents`)
+		}
+		if (seen.warns !== ids.some((id) => states[id].degraded)) {
+			wrong.push(seen.warns ? 'warns while every list answered' : 'a list could not be read and no warning says so')
+		}
+		if (seen.saysEmpty && ids.every((id) => states[id].degraded && states[id].empty)) {
+			wrong.push('a fuente nobody could read is shown as empty')
+		}
+		if (wrong.length > 0) {
+			fail(`alertas — ${label}`, wrong)
 		} else {
-			pass(`${id.padEnd(26)} unread, and not shown as empty`)
+			pass(`alertas                    ${label}: ${seen.listed.length} documents, each once`)
 		}
+	}
 
-		/*
-		 * 13. every filter menu's trigger is a tertiary button (#180).
-		 *
-		 * NcActions draws its trigger as its `variant` prop says, and as secondary when
-		 * that is unset and the menu has a menuName, which every FilterMenu has. Its root
-		 * names the variant it drew in an `action-item--<variant>` class. The roots are
-		 * the toolbar row's own children: an NcChip in the active-filter group is an
-		 * NcActions too.
-		 */
-		const menuRoots = '.epi-bar__controls > .action-item'
-		const triggers = await page.evaluate(({ i, selector }) => [...document.querySelectorAll('.epi > section')[i]
-			.querySelectorAll(selector)]
-			.map((menu) => ({
-				tertiary: menu.classList.contains('action-item--tertiary'),
-				secondary: menu.classList.contains('action-item--secondary'),
-				classes: menu.className,
-			})), { i: paneIndex, selector: menuRoots })
-		const notTertiary = triggers.filter((trigger) => !trigger.tertiary || trigger.secondary)
-		// No menu root is a failure: every sector's pane renders Año and Mes, so an
-		// empty match means the selector lost them, and a check of nothing held nothing.
-		if (triggers.length === 0) {
-			fail(`${id} — the toolbar row holds no filter menu`, [`${menuRoots} matched nothing`])
-		} else if (notTertiary.length > 0) {
-			fail(`${id} — a filter menu's trigger is not a tertiary button`, notTertiary.map((trigger) => `class="${trigger.classes}"`))
-		} else {
-			pass(`${id.padEnd(26)} ${triggers.length} filter menus with a tertiary trigger`)
-		}
+	/*
+	 * 13. every filter menu's trigger is a tertiary button (#180).
+	 *
+	 * NcActions draws its trigger as its `variant` prop says, and as secondary when
+	 * that is unset and the menu has a menuName, which every FilterMenu has. Its root
+	 * names the variant it drew in an `action-item--<variant>` class. The roots are
+	 * the toolbar row's own children: an NcChip in the active-filter group is an
+	 * NcActions too.
+	 */
+	const menuRoots = '.epi-bar__controls > .action-item'
+	const triggers = await page.evaluate(({ i, selector }) => [...document.querySelectorAll('.epi > section')[i]
+		.querySelectorAll(selector)]
+		.map((menu) => ({
+			tertiary: menu.classList.contains('action-item--tertiary'),
+			secondary: menu.classList.contains('action-item--secondary'),
+			classes: menu.className,
+		})), { i: paneIndex, selector: menuRoots })
+	const notTertiary = triggers.filter((trigger) => !trigger.tertiary || trigger.secondary)
+	// No menu root is a failure: the pane renders Año and Mes, so an
+	// empty match means the selector lost them, and a check of nothing held nothing.
+	if (triggers.length === 0) {
+		fail('alertas — the toolbar row holds no filter menu', [`${menuRoots} matched nothing`])
+	} else if (notTertiary.length > 0) {
+		fail('alertas — a filter menu\'s trigger is not a tertiary button', notTertiary.map((trigger) => `class="${trigger.classes}"`))
+	} else {
+		pass(`alertas                    ${triggers.length} filter menus with a tertiary trigger`)
 	}
 }
 

@@ -19,7 +19,7 @@
 	<section>
 		<PaneHeader :title="paneName('informe')" />
 
-		<DegradedNotice v-if="reports.degraded" :source="FUENTES.isp.name" :url="SITIOS.reports" />
+		<DegradedNotice v-if="reports.degraded" :sources="[{ name: FUENTES.isp.name, url: SITIOS.reports }]" />
 
 		<template v-if="reports.items.length">
 			<p class="epi-count">

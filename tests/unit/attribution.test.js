@@ -13,7 +13,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PANES } from '../../src/panes.js'
+import { SECTORS } from '../../src/panes.js'
 import { FUENTES, SITIOS } from '../../src/pure.js'
 
 const src = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8')
@@ -25,8 +25,6 @@ const SURFACES = [
 	'components/InicioPane.vue',
 	'components/EpivigilaPane.vue',
 ]
-
-const SECTORS = PANES.filter((p) => p.source)
 
 describe('attribution', () => {
 	// This used to pin one host by name — epi.minsal.cl, "unreachable since October
@@ -51,18 +49,12 @@ describe('attribution', () => {
 		// "el ISP", with the article: the constants document that the article
 		// differs between "MINSAL" and "el ISP" (L3-20 — FUENTES, in
 		// src/pure.js), and every pane carries the constant, never a literal.
-		expect(src('components/ReportPane.vue')).toContain(':source="FUENTES.isp.name"')
-		expect(src('components/ReportPane.vue')).toContain(':url="SITIOS.reports"')
+		expect(src('components/ReportPane.vue')).toContain(':sources="[{ name: FUENTES.isp.name, url: SITIOS.reports }]"')
 
-		// The sector pane names its publisher through the registry's group and sends
-		// its reader to its own list's page — so every sector's group has a publisher
-		// to name and a noun to count in, and every sector's list has a page.
-		expect(src('components/AlertsPane.vue')).toContain('const fuente = FUENTES[sector.group]')
-		expect(src('components/AlertsPane.vue')).toContain(':source="fuente.name" :url="SITIOS[sector.source]"')
-		for (const { id, group, source } of SECTORS) {
+		// Every sector has a publisher to name and a page to send its reader to.
+		for (const { id, group } of SECTORS) {
 			expect(typeof FUENTES[group]?.name, id).toBe('string')
-			expect(typeof FUENTES[group]?.count, id).toBe('function')
-			expect(SITIOS[source], id).toMatch(/^https:\/\//)
+			expect(SITIOS[id], id).toMatch(/^https:\/\//)
 		}
 
 		// Each list's page, not its publisher's front door — the ISP's four lists are
@@ -72,18 +64,12 @@ describe('attribution', () => {
 		expect(new Set(Object.values(SITIOS)).size).toBe(Object.keys(SITIOS).length)
 	})
 
-	// Inicio's tiles sit under no navigation caption, so each names its publisher
-	// itself — with the caption's own string, from the one place both read it.
-	// Two copies of "ISP" is how the navigation and the board would come to
-	// disagree about who publishes a sector.
-	it('names each publisher the same way over its rows and over its tiles', () => {
+	// Two copies of "ISP" is how two surfaces come to disagree about who publishes a
+	// document: each entry, each button and each tile reads the one caption.
+	it('names each publisher the same way on every surface', () => {
 		expect(SECTORS.map(({ group }) => FUENTES[group].caption)).toEqual(['MINSAL', 'MINSAL', 'ISP', 'ISP', 'ISP', 'OPS/OMS'])
-		for (const group of new Set(SECTORS.map((p) => p.group))) {
-			expect(src('App.vue'), group).toContain(`:name="FUENTES.${group}.caption"`)
-		}
-		expect(src('App.vue')).not.toMatch(/NcAppNavigationCaption :name="t\(/)
+		expect(src('components/AlertsPane.vue')).toContain('{{ FUENTES[alert.group].caption }}')
+		expect(src('components/AlertsPane.vue')).toContain(':label="fuente.caption"')
 		expect(src('components/InicioPane.vue')).toContain('publisher: fuente.caption')
-		expect(src('components/InicioPane.vue')).toContain('const fuente = FUENTES[pane.group]')
-		expect(src('components/InicioPane.vue')).not.toContain('FUENTES.minsal')
 	})
 })

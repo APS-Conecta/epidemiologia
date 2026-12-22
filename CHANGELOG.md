@@ -10,6 +10,9 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **Alertas (#216):** one screen lists the alerts of MINSAL, the ISP and the OPS/OMS together, newest first and each
+  document once, with a button per institution; it replaces the six screens the menu had (ADR-0019).
+
 ## [0.12.4] — 2026-12-22
 
 - **ISP certificate (#208):** when the ISP's certificate moves to another intermediate, the app fetches the new one,

@@ -17,13 +17,10 @@
 	   weeks are the series the table holds, and the pane it opens is where
 	   that fuente's freshness renders.
 
-	3. The tiles are the registry's sectors, in its order — the navigation's
-	   order (src/panes.js). Not grouped under publisher headings, which would
-	   repeat the navigation's captions as a second layout; not newest first,
-	   which would reshuffle the board every time a publisher posts and leave a
+	3. The tiles are the registry's sectors, in its order (src/panes.js). Not
+	   newest first, which would reshuffle the board every time a publisher posts and leave a
 	   reader hunting for the tile they read yesterday. Each tile names its
-	   publisher above its own name instead, because on this pane no caption
-	   sits over it to say whose it is.
+	   publisher above its own name to say whose it is.
 -->
 <template>
 	<section class="epi-inicio">
@@ -101,8 +98,7 @@
 				<NcButton
 					variant="tertiary"
 					class="epi-card__more"
-					:aria-label="tile.ariaMoreText"
-					@click="$emit('open', tile.id)">
+					@click="$emit('open', 'alertas', tile.group)">
 					{{ tile.moreText }}
 				</NcButton>
 			</article>
@@ -174,7 +170,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import PaneHeader from './PaneHeader.vue'
 import Procedencia from './Procedencia.vue'
-import { paneName, PANES } from '../panes.js'
+import { paneName, sectorName, SECTORS } from '../panes.js'
 import { degradedText, emptyText, fecha, FUENTES, mes } from '../pure.js'
 import { reports, source } from '../state.js'
 
@@ -196,32 +192,26 @@ const PER_CARD = 1
 const PER_CARD_WEEKS = 3
 
 /**
- * One tile per alert sector: the registry's entries that carry a `source`, in
- * its order, each named as the navigation names it and its publisher as
- * FUENTES does. The informe stays out on purpose, as it always was: it is not
- * an alert sector, and its card below shows the series' weeks, not a latest row.
+ * One tile per alert sector, in the registry's order, its publisher named as
+ * FUENTES does. Its button opens Alertas on that publisher. The informe stays
+ * out on purpose, as it always was: it is not an alert sector, and its card
+ * below shows the series' weeks, not a latest row.
  *
  * A plain array rather than a computed: everything in it is read once from the
  * initial state, which never changes on this page.
  */
-const tiles = PANES.filter((pane) => pane.source).map((pane) => {
-	const feed = source(pane.source)
-	const fuente = FUENTES[pane.group]
+const tiles = SECTORS.map(({ id, group }) => {
+	const feed = source(id)
+	const fuente = FUENTES[group]
 
 	return {
-		id: pane.id,
-		name: paneName(pane.id),
+		id,
+		group,
+		name: sectorName(id),
 		publisher: fuente.caption,
 		feed,
-		// The count in the publisher's own noun ("Ver 13 alertas vigentes", "Ver 54
-		// publicaciones"). A tile with nothing to count still opens its pane: that is
-		// where a degraded fuente's notice sends the reader to the publisher's site.
-		moreText: feed.items.length
-			? t('epidemiologia', 'Ver {cuantas}', { cuantas: fuente.count(feed.items.length) })
-			: t('epidemiologia', 'Ver la sección'),
-		ariaMoreText: feed.items.length
-			? t('epidemiologia', 'Ver {cuantas} de {seccion}', { cuantas: fuente.count(feed.items.length), seccion: paneName(pane.id) })
-			: t('epidemiologia', 'Ver la sección {seccion}', { seccion: paneName(pane.id) }),
+		// No count: the button opens the publisher's whole list, not this sector's.
+		moreText: t('epidemiologia', 'Ver todas: {fuente}', { fuente: fuente.caption }),
 		emptyText: emptyText(fuente.name),
 		degradedText: degradedText(fuente.name),
 	}

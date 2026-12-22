@@ -10,21 +10,36 @@
 <template>
 	<NcNoteCard type="warning">
 		<strong>{{ t('epidemiologia', 'Problemas técnicos.') }}</strong>
-		{{ degradedText(source) }}
-		<a :href="url" target="_blank" rel="noopener noreferrer">
-			{{ t('epidemiologia', 'Ver en el sitio oficial') }} ↗
+		{{ degradedText(names) }}
+		<a
+			v-for="{ name, url } in sources"
+			:key="url"
+			class="epi-notice__link"
+			:href="url"
+			target="_blank"
+			rel="noopener noreferrer">
+			{{ sources.length === 1 ? t('epidemiologia', 'Ver en el sitio oficial') : t('epidemiologia', 'Ver el sitio de {fuente}', { fuente: name }) }} ↗
 		</a>
 	</NcNoteCard>
 </template>
 
 <script setup>
 import { t } from '@nextcloud/l10n'
+import { computed } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { degradedText } from '../pure.js'
 
-defineProps({
-	/** How the fuente is named mid-sentence: "MINSAL", "el ISP". */
-	source: { type: String, required: true },
-	url: { type: String, required: true },
+const props = defineProps({
+	/** Who could not be reached, named mid-sentence ("MINSAL", "el ISP"), and their page: [{ name, url }]. */
+	sources: { type: Array, required: true },
 })
+
+/** "el ISP y la OPS/OMS": one sentence, however many failed, in Spanish like the names it joins. */
+const names = computed(() => new Intl.ListFormat('es').format(props.sources.map((s) => s.name)))
 </script>
+
+<style scoped>
+.epi-notice__link {
+	margin-inline-end: calc(var(--default-grid-baseline) * 3);
+}
+</style>
