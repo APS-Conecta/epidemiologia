@@ -10,6 +10,8 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **Inicio on a phone (#222):** with a notice shown it no longer scrolls by a few pixels inside the frame the suite draws.
+
 ## [0.13.0] — 2026-12-22
 
 - **Alertas (#216):** one screen lists the alerts of MINSAL, the ISP and the OPS/OMS together, newest first and each

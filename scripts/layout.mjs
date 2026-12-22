@@ -31,7 +31,8 @@ if (!baseUrl || !user || !password) {
  */
 const VIEWPORTS = [
 	{ w: 360, h: 640 },
-	{ w: 390, h: 844 },
+	// A 390×844 phone inside the frame the suite draws, which a plain Nextcloud lacks.
+	{ w: 374, h: 836 },
 	{ w: 768, h: 900 },
 	// 1366×650 at 125 % zoom: too low to fill, so it may scroll, and still cuts nothing.
 	{ w: 1093, h: 520 },
