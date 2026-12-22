@@ -18,6 +18,8 @@ made belongs in the commit, the issue, or a comment beside the code.
   scroll; on a phone it stays one list that scrolls.
 - **Inicio (#219):** what is new, in one window: MINSAL's latest alerta vigente, the others in force, the latest of the
   ISP and the OPS/OMS by date, and the last weekly reports. One notice names whoever could not be reached.
+- **Vigilancia (#220):** the weekly reports and the Tablero ETI e IRAG share one screen; the Tablero takes the height
+  left, and older weeks are in «Más semanas».
 
 ## [0.12.4] — 2026-12-22
 

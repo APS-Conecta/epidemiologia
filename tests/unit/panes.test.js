@@ -11,7 +11,7 @@ describe('paneName (L3-19)', () => {
 			expect(typeof paneName(id)).toBe('string')
 			expect(paneName(id)).not.toBe('')
 		}
-		expect(paneName('informe')).toBe('Circulación de Virus Respiratorios')
+		expect(paneName('vigilancia')).toBe('Vigilancia')
 		expect(paneName('alertas')).toBe('Alertas')
 	})
 
@@ -21,8 +21,8 @@ describe('paneName (L3-19)', () => {
 })
 
 describe('the registry (L3-18)', () => {
-	it('holds five panes in navigation order, each with an icon', () => {
-		expect(PANE_IDS).toEqual(['inicio', 'alertas', 'informe', 'tablero', 'epivigila'])
+	it('holds four panes in navigation order, each with an icon', () => {
+		expect(PANE_IDS).toEqual(['inicio', 'alertas', 'vigilancia', 'epivigila'])
 		for (const pane of PANES) {
 			expect(typeof pane.icon).toBe('string')
 		}

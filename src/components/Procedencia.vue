@@ -1,10 +1,7 @@
 <!--
 	The "leído + NcDateTime" provenance fragment, once (L3-22).
 
-	Rendered three ways — ReportPane's count line, FilterBar's live region and
-	Inicio's freshness badge were line-for-line copies or quiet variants, the
-	exact drift pattern degradedText's own history records. This renders the
-	fragment alone: "leído <NcDateTime…>"; the caller places it after its own
+	This renders the fragment alone: "leído <NcDateTime…>"; the caller places it after its own
 	text and owns whether there is anything to show.
 -->
 <template>

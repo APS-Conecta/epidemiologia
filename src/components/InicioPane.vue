@@ -66,7 +66,7 @@
 			</section>
 		</div>
 
-		<WeekStrip class="epi-inicio__weeks" />
+		<WeekStrip brief class="epi-inicio__weeks" />
 	</section>
 </template>
 

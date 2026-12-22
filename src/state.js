@@ -45,7 +45,7 @@ export function source(id) {
 	return sources[id] === undefined ? DEGRADED_EMPTY : sources[id]
 }
 
-/** The one fuente read by name: the informe, which is no alert sector (ReportPane, Inicio's row of weeks). */
+/** The one fuente read by name: the informe, which is no alert sector (Vigilancia, Inicio's row of weeks). */
 export const reports = source('reports')
 
 /** Not a source: a constant URL with nothing to fetch, parse, cache or degrade. */
