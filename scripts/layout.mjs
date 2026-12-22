@@ -819,25 +819,26 @@ async function loadWith(page, change) {
  */
 async function openApp(page, tries = 3) {
 	troubles.length = 0
-	await page.goto(`${baseUrl}/apps/epidemiologia/`, { waitUntil: 'load' })
-	const dropped = () => tries > 1 && troubles.some((trouble) => trouble.includes('ERR_NETWORK_CHANGED'))
-	if (dropped()) {
-		return openApp(page, tries - 1)
-	}
-	// The panes are rendered by Vue after load, so wait for the thing itself
-	// rather than for a duration. The count is the registry's ids (src/panes.js):
-	// no independent literal to disagree with it (L3-18).
 	try {
+		await page.goto(`${baseUrl}/apps/epidemiologia/`, { waitUntil: 'load' })
+		// The panes are rendered by Vue after load, so wait for the thing itself
+		// rather than for a duration. The count is the registry's ids (src/panes.js):
+		// no independent literal to disagree with it (L3-18).
 		await page.waitForFunction(
 			(count) => document.querySelectorAll('.epi > section').length === count,
 			PANE_IDS.length,
 			{ timeout: 20000 },
 		)
 	} catch (error) {
-		if (dropped()) {
-			return openApp(page, tries - 1)
-		}
-		throw new Error(`the app never mounted at ${page.url()}:\n${troubles.join('\n') || 'the browser reported nothing'}`, { cause: error })
+		troubles.push(error.message)
+	}
+	if (tries > 1 && troubles.some((trouble) => trouble.includes('ERR_NETWORK_CHANGED'))) {
+		// Chromium is on its way to its own error page: a load made now would lose to it.
+		await page.waitForTimeout(2000)
+		return openApp(page, tries - 1)
+	}
+	if (await page.locator('.epi > section').count() !== PANE_IDS.length) {
+		throw new Error(`the app never mounted at ${page.url()}:\n${troubles.join('\n')}`)
 	}
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 }
@@ -977,8 +978,7 @@ for (const { w, h } of VIEWPORTS) {
 	// all of them are unread.
 	// 14. the list is the payload's, each document once, under its institution's button,
 	// over every page; and a filter returns to the first page.
-	await page.reload({ waitUntil: 'load' })
-	await page.waitForFunction((count) => document.querySelectorAll('.epi > section').length === count, PANE_IDS.length, { timeout: 20000 })
+	await openApp(page)
 	await page.evaluate((i) => document.querySelectorAll('.app-navigation-entry a, .app-navigation-entry button')[i].click(), paneIndex)
 	for (const group of [null, ...Object.keys(FUENTES)]) {
 		const ids = SECTORS.filter((s) => !group || s.group === group).map((s) => s.id)
