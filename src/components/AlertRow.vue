@@ -11,34 +11,51 @@
 	oficio number, the ISP after the product — which is the reasoning #35 already
 	recorded for one of them and this applies to both.
 
-	The meta line is a slot: the row owns how a title is drawn, not what is said
-	about it.
+	The date is a column of its own, the day over its month, so the eye runs down it.
 -->
 <template>
 	<div class="epi-alert">
-		<a
-			class="epi-alert__title"
-			:href="url"
-			:title="original"
-			target="_blank"
-			rel="noopener noreferrer">{{ title }}</a>
-		<p v-if="$slots.meta" class="epi-alert__meta">
-			<slot name="meta" />
-		</p>
+		<!-- The parts are for the eye; a screen reader is given the date in one piece. -->
+		<div class="epi-alert__date">
+			<span class="hidden-visually">{{ fecha(alert.date) || mes(alert.month) }}</span>
+			<b v-if="when.day" aria-hidden="true">{{ when.day }}</b>
+			<span aria-hidden="true">{{ when.month }}</span>
+			<span v-if="when.year" aria-hidden="true">{{ when.year }}</span>
+		</div>
+		<div class="epi-alert__body">
+			<p class="epi-alert__meta">
+				<b>{{ FUENTES[alert.group].caption }}</b>
+				<template v-if="alert.label">
+					· {{ alert.label }}
+				</template>
+			</p>
+			<a
+				class="epi-alert__title"
+				:href="alert.url"
+				:title="alert.title"
+				target="_blank"
+				rel="noopener noreferrer">{{ alert.short }}</a>
+		</div>
 	</div>
 </template>
 
 <script setup>
-defineProps({
-	title: { type: String, required: true },
-	/** The publisher's whole title, where `title` leaves out its opening (describeAlert). */
-	original: { type: String, default: undefined },
-	url: { type: String, required: true },
+import { computed } from 'vue'
+import { dateParts, fecha, FUENTES, mes } from '../pure.js'
+
+const props = defineProps({
+	/** One entry of state.js's `alerts`. The link's tooltip keeps the title whole. */
+	alert: { type: Object, required: true },
 })
+
+const when = computed(() => dateParts(props.alert, new Date().getFullYear()))
 </script>
 
 <style scoped>
 .epi-alert {
+	display: grid;
+	grid-template-columns: calc(var(--default-grid-baseline) * 10) minmax(0, 1fr);
+	gap: calc(var(--default-grid-baseline) * 3);
 	padding: calc(var(--default-grid-baseline) * 1.5) calc(var(--default-grid-baseline) * 2);
 	border-bottom: 1px solid var(--color-border);
 	border-radius: var(--border-radius-element);
@@ -87,11 +104,28 @@ defineProps({
 	text-decoration: underline;
 }
 
-.epi-alert__meta {
+.epi-alert__date {
 	display: flex;
-	align-items: center;
-	gap: calc(var(--default-grid-baseline) * 2);
-	flex-wrap: wrap;
-	margin: calc(var(--default-grid-baseline) * .5) 0 0;
+	flex-direction: column;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small);
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+}
+
+.epi-alert__date b {
+	font-size: 1.5em;
+	line-height: 1.1;
+	color: var(--color-main-text);
+}
+
+.epi-alert__meta {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small);
+}
+
+.epi-alert__meta b {
+	color: var(--color-primary-element);
 }
 </style>

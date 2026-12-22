@@ -10,7 +10,8 @@
 <template>
 	<NcNoteCard type="warning">
 		<strong>{{ t('epidemiologia', 'Problemas técnicos.') }}</strong>
-		{{ degradedText(names) }}
+		{{ degradedText(names, sources.every((s) => s.kept)) }}
+		<span v-if="sources.length > 1" class="epi-notice__sites">{{ t('epidemiologia', 'Sitios oficiales:') }}</span>
 		<a
 			v-for="{ name, url } in sources"
 			:key="url"
@@ -18,7 +19,7 @@
 			:href="url"
 			target="_blank"
 			rel="noopener noreferrer">
-			{{ sources.length === 1 ? t('epidemiologia', 'Ver en el sitio oficial') : t('epidemiologia', 'Ver el sitio de {fuente}', { fuente: name }) }} ↗
+			{{ sources.length === 1 ? t('epidemiologia', 'Ver en el sitio oficial') : name }} ↗
 		</a>
 	</NcNoteCard>
 </template>
@@ -30,7 +31,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { degradedText } from '../pure.js'
 
 const props = defineProps({
-	/** Who could not be reached, named mid-sentence ("MINSAL", "el ISP"), and their page: [{ name, url }]. */
+	/** Who could not be reached, named mid-sentence ("MINSAL", "el ISP"), their page, and whether a last copy is shown: [{ name, url, kept }]. */
 	sources: { type: Array, required: true },
 })
 
@@ -39,6 +40,10 @@ const names = computed(() => new Intl.ListFormat('es').format(props.sources.map(
 </script>
 
 <style scoped>
+.epi-notice__sites {
+	margin-inline-end: var(--default-grid-baseline);
+}
+
 .epi-notice__link {
 	margin-inline-end: calc(var(--default-grid-baseline) * 3);
 }

@@ -74,17 +74,7 @@
 				<h3 v-if="alert.opens" class="epi-month">
 					{{ alert.opens }}
 				</h3>
-				<AlertRow :title="alert.short" :original="alert.title" :url="alert.url">
-					<template #meta>
-						<span class="epi-alert__when">
-							<b>{{ FUENTES[alert.group].caption }}</b>
-							<template v-if="alert.label"> · {{ alert.label }}</template>
-							<!-- The month alone where the publisher gives no day: its heading
-							     may be a column or a page away. -->
-							· {{ fecha(alert.date) || mes(alert.month) }}
-						</span>
-					</template>
-				</AlertRow>
+				<AlertRow :alert="alert" />
 			</li>
 		</ul>
 		<ListPager
@@ -136,9 +126,9 @@ import ListPager from './ListPager.vue'
 import PaneHeader from './PaneHeader.vue'
 import { useFilters } from '../filters.js'
 import { useFitPages } from '../fit.js'
-import { paneName, SECTORS } from '../panes.js'
-import { countText, emptyText, fecha, FUENTES, mergeSectors, mes, openMonths, tipoOptions, unreachable } from '../pure.js'
-import { source } from '../state.js'
+import { paneName } from '../panes.js'
+import { countText, emptyText, FUENTES, openMonths, tipoOptions, unreachable } from '../pure.js'
+import { alerts, sectors } from '../state.js'
 
 const props = defineProps({
 	/** The institution shown, by its key in FUENTES; null for all. */
@@ -150,11 +140,8 @@ defineEmits(['update:institution'])
 /** A radio's value is a string, so "every institution" needs one of its own. */
 const ALL = 'all'
 
-const sectors = SECTORS.map((sector) => ({ ...sector, feed: source(sector.id) }))
-const everything = mergeSectors(sectors)
-
 const chosen = computed(() => sectors.filter((s) => !props.institution || s.group === props.institution))
-const items = computed(() => everything.filter((a) => !props.institution || a.group === props.institution))
+const items = computed(() => alerts.filter((a) => !props.institution || a.group === props.institution))
 const down = computed(() => unreachable(chosen.value))
 
 /** The oldest reading among the lists shown: the page is as fresh as its stalest part. */
@@ -200,7 +187,7 @@ function clearFilter(id) {
 	}
 }
 
-const countLabel = computed(() => countText(chosen.value.map((s) => s.feed), everything.length, shown.value.length))
+const countLabel = computed(() => countText(chosen.value.map((s) => s.feed), alerts.length, shown.value.length))
 </script>
 
 <style scoped>
@@ -224,7 +211,7 @@ const countLabel = computed(() => countText(chosen.value.map((s) => s.feed), eve
 	flex: 1;
 	/* Taller than the longest title in the narrowest column. In a window too low for
 	   it the pane outgrows the window and scrolls; no row is ever cut. */
-	min-height: calc(var(--default-clickable-area) * 8);
+	min-height: calc(var(--default-clickable-area) * 10);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -258,9 +245,4 @@ const countLabel = computed(() => countText(chosen.value.map((s) => s.feed), eve
 	text-transform: uppercase;
 }
 
-.epi-alert__when {
-	color: var(--color-text-maxcontrast);
-	font-size: var(--font-size-small);
-	font-variant-numeric: tabular-nums;
-}
 </style>

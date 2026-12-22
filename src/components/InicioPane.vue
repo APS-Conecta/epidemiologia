@@ -1,488 +1,238 @@
 <!--
-	The landing pane: what each alert sector last published, one tile per sector,
-	and the informe's latest weeks below them.
+	What is new, in one window (#219): MINSAL's latest alerta vigente, the others in
+	force under it, the latest of the ISP and the OPS/OMS by date beside them, and the
+	weekly reports along the bottom.
 
-	Three things about it are decisions, not implementation details:
-
-	1. It is NOT personalised. "Latest" is a property of the source, not of the
-	   reader, so there is no per-user state and nothing to seed on first run.
-	   MINSAL items carry a month and no day anyway, so "new since you last looked"
-	   was never constructible from them.
-
-	2. Freshness and degradation are PER CARD. The card's own feed carries its
-	   own fetched_at and degraded flag, so one banner across the pane would
-	   force a choice between alarming about everything and staying quiet about
-	   everything; only the failing source turns gold. The informe card below
-	   carries the degraded sentence too (L3-16) but no freshness badge: its
-	   weeks are the series the table holds, and the pane it opens is where
-	   that fuente's freshness renders.
-
-	3. The tiles are the registry's sectors, in its order (src/panes.js). Not
-	   newest first, which would reshuffle the board every time a publisher posts and leave a
-	   reader hunting for the tile they read yesterday. Each tile names its
-	   publisher above its own name to say whose it is.
+	It holds to the window at every size. A list shows the entries that fit whole and
+	leaves the rest to Alertas; an earlier board squeezed its cards instead, and their
+	text overlapped (#20, ADR-0019).
 -->
 <template>
-	<section class="epi-inicio">
+	<section class="epi-fill epi-fill--always epi-inicio">
 		<PaneHeader :title="paneName('inicio')" />
 
-		<!--
-			auto-fit rather than a fixed column count: the six tiles fill as many
-			columns as the width allows and wrap into as many rows as that leaves.
-			Adding a sector is adding a registry entry (src/panes.js), which is
-			what makes this pane scale without a redesign.
-		-->
-		<div class="epi-inicio__sources">
-			<article
-				v-for="tile in tiles"
-				:key="tile.id"
-				class="epi-card"
-				:class="{ 'epi-card--degraded': tile.feed.degraded }">
-				<div class="epi-card__head">
-					<div class="epi-card__name">
-						<p class="epi-card__eyebrow">
-							{{ tile.publisher }}
-						</p>
-						<h2 class="epi-card__title">
-							{{ tile.name }}
-						</h2>
-					</div>
-					<!-- Only when there is something to report. With neither a degraded flag
-					     nor a fetched_at, this rendered a bare 6px green dot and no text:
-					     colour asserting health nothing had measured, and silence to a
-					     screen reader. -->
-					<span
-						v-if="tile.feed.degraded || tile.feed.fetched_at"
-						class="epi-fresh"
-						:class="{ 'epi-fresh--stale': tile.feed.degraded }">
-						<span class="epi-fresh__dot" />
-						<template v-if="tile.feed.degraded">{{ t('epidemiologia', 'sin contacto') }}</template>
-						<Procedencia v-else-if="tile.feed.fetched_at" :fetchedAt="tile.feed.fetched_at" />
-					</span>
-				</div>
+		<!-- The Departamento de Epidemiología is not in it: it has never answered this
+		     server, and a notice that never leaves is one nobody reads. Alertas names it. -->
+		<DegradedNotice v-if="down.length" class="epi-inicio__notice" :sources="down" />
 
-				<p v-if="tile.feed.degraded" class="epi-card__warn">
-					{{ tile.degradedText }}
+		<div class="epi-inicio__board">
+			<div class="epi-inicio__column">
+				<article v-if="lead" class="epi-lead">
+					<p class="epi-lead__when">
+						<b>{{ t('epidemiologia', 'Última alerta vigente del MINSAL') }}</b> · {{ fecha(lead.date) || mes(lead.month) }}
+					</p>
+					<h2 class="epi-lead__title">
+						{{ lead.title }}
+					</h2>
+					<NcButton
+						:href="lead.url"
+						target="_blank"
+						rel="noopener noreferrer">
+						{{ t('epidemiologia', 'Abrir el documento') }} ↗
+					</NcButton>
+				</article>
+				<!-- Said of the one page that answered: the Departamento's may not have. -->
+				<p v-else-if="!vigentes.degraded" class="epi-inicio__none">
+					{{ t('epidemiologia', 'La página de alertas vigentes del MINSAL no trae ninguna en este momento.') }}
 				</p>
 
-				<!-- Zero items with no degraded flag is a real answer, not a fault.
-				     A set with no alertas vigentes in it is the publisher's to publish,
-				     and an empty answer must not look like the warning above, or the
-				     warning stops meaning anything. Zero items WITH the flag is neither,
-				     and the warning is all the tile says. -->
-				<NcEmptyContent
-					v-if="!tile.feed.items.length && !tile.feed.degraded"
-					class="epi-card__empty"
-					:name="t('epidemiologia', 'Sin alertas')"
-					:description="tile.emptyText">
-					<template #icon>
-						<CheckCircle :size="20" />
-					</template>
-				</NcEmptyContent>
+				<section v-if="minsal.length > 1" class="epi-inicio__list epi-inicio__also">
+					<header class="epi-inicio__head">
+						<h2>{{ t('epidemiologia', 'También vigentes') }}</h2>
+						<NcButton variant="tertiary" @click="$emit('open', 'alertas', 'minsal')">
+							{{ t('epidemiologia', 'Ver las {cuantas} del MINSAL', { cuantas: minsal.length }) }}
+						</NcButton>
+					</header>
+					<ul ref="alsoList" class="epi-inicio__rows">
+						<li v-for="alert in alsoFits ? also : []" :key="alert.url">
+							<AlertRow :alert="alert" />
+						</li>
+					</ul>
+				</section>
+			</div>
 
-				<ul v-else-if="tile.feed.items.length" class="epi-card__list">
-					<li v-for="item in tile.feed.items.slice(0, PER_CARD)" :key="item.url" class="epi-row">
-						<!-- No truncation. The publishers put the useful half at the END of
-						     the title, so an ellipsis removes exactly what a reader needed —
-						     the same reasoning #35 recorded for the ISP pane. Showing one
-						     whole title beats showing six prefixes. The day where the
-						     publisher gives one, the month where it does not (MINSAL). -->
-						<a
-							:href="item.url"
-							target="_blank"
-							rel="noopener noreferrer">{{ item.title }}</a>
-						<span class="epi-row__when">{{ item.date ? fecha(item.date) : mes(item.month) }}</span>
+			<section class="epi-inicio__list">
+				<header class="epi-inicio__head">
+					<h2>{{ t('epidemiologia', 'Lo último del ISP y la OPS/OMS') }}</h2>
+					<NcButton variant="tertiary" @click="$emit('open', 'alertas')">
+						{{ t('epidemiologia', 'Ver todas las alertas') }}
+					</NcButton>
+				</header>
+				<ul ref="latestList" class="epi-inicio__rows epi-inicio__latest" :class="{ 'epi-inicio__latest--one': !latestFits }">
+					<li v-for="alert in latestFits ? latest : latest.slice(0, 1)" :key="alert.url">
+						<AlertRow :alert="alert" />
 					</li>
 				</ul>
-
-				<NcButton
-					variant="tertiary"
-					class="epi-card__more"
-					@click="$emit('open', 'alertas', tile.group)">
-					{{ tile.moreText }}
-				</NcButton>
-			</article>
+			</section>
 		</div>
 
-		<article class="epi-card">
-			<div class="epi-card__head">
-				<h2 class="epi-card__title">
-					{{ paneName('informe') }}
-				</h2>
-				<NcButton
-					variant="tertiary"
-					:aria-label="t('epidemiologia', 'Ver todos los informes')"
-					@click="$emit('open', 'informe')">
-					{{ t('epidemiologia', 'Ver todos') }}
-				</NcButton>
-			</div>
-
-			<!-- Degraded first (L3-16): an informe card with nothing in it used to
-			     assert "El ISP no ha publicado el informe de esta semana" for a
-			     fuente the page had not managed to READ — a publication claim
-			     about a publisher nobody asked. The alertas card above has had
-			     this branch since it existed; the informe card was the drift. -->
-			<p v-if="reports.degraded" class="epi-card__warn">
-				{{ degradedText(FUENTES.isp.name) }}
-			</p>
-
-			<NcEmptyContent
-				v-else-if="!reports.items.length"
-				class="epi-card__empty"
-				:name="t('epidemiologia', 'Sin informes')"
-				:description="t('epidemiologia', 'El ISP no ha publicado el informe de esta semana.')">
-				<template #icon>
-					<CheckCircle :size="20" />
-				</template>
-			</NcEmptyContent>
-
-			<!-- The week number, not a thumbnail of the PDF's first page: the runtime
-			     image ships imagick but no ghostscript, so rasterising is impossible
-			     without a derived production image (ADR-0002). -->
-			<div v-else class="epi-weeks">
-				<!-- Same weight on all three, and the same wording: the order says
-				     which is current, and the card's own title says these are weeks.
-				     The first used to be tinted and spell out "Semana epidemiológica"
-				     while the others said "Semana", which made one row read as a
-				     different kind of object than the two beside it. -->
-				<a
-					v-for="report in reports.items.slice(0, PER_CARD_WEEKS)"
-					:key="report.url"
-					class="epi-week"
-					:href="report.url"
-					target="_blank"
-					rel="noopener noreferrer">
-					<b>{{ report.se || '—' }}</b>
-					<span class="epi-week__meta">
-						<small>{{ t('epidemiologia', 'Semana') }}</small>
-						<span>{{ t('epidemiologia', 'Influenza · PDF') }} ↗</span>
-					</span>
-				</a>
-			</div>
-		</article>
+		<WeekStrip class="epi-inicio__weeks" />
 	</section>
 </template>
 
 <script setup>
 import { t } from '@nextcloud/l10n'
+import { ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
-import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
+import AlertRow from './AlertRow.vue'
+import DegradedNotice from './DegradedNotice.vue'
 import PaneHeader from './PaneHeader.vue'
-import Procedencia from './Procedencia.vue'
-import { paneName, sectorName, SECTORS } from '../panes.js'
-import { degradedText, emptyText, fecha, FUENTES, mes } from '../pure.js'
-import { reports, source } from '../state.js'
+import WeekStrip from './WeekStrip.vue'
+import { useFitPages } from '../fit.js'
+import { paneName } from '../panes.js'
+import { fecha, mes, unreachable } from '../pure.js'
+import { alerts, reports, sectors, source } from '../state.js'
 
 defineEmits(['open'])
 
-/**
- * ONE alert per card, shown whole.
- *
- * What the pane is for is the latest thing each fuente published, complete. Six
- * abbreviated titles were six rows of "OFICIO CP N°15844 / 2026 Actualización
- * de…" — the same prefix repeated, with the disease name cut off every time.
- *
- * The trade is count for completeness, decided 2026-08-03: what an oficio
- * instructs a clinic to do is not something to show a prefix of. The rest are
- * one click away, in a pane that shows them in full. "Latest" is the first
- * item: every fuente's list arrives newest first, sorted by the server.
- */
-const PER_CARD = 1
-const PER_CARD_WEEKS = 3
+/** More rows than any window shows: the rest are never laid out here, only on Alertas. */
+const ENOUGH = 20
 
-/**
- * One tile per alert sector, in the registry's order, its publisher named as
- * FUENTES does. Its button opens Alertas on that publisher. The informe stays
- * out on purpose, as it always was: it is not an alert sector, and its card
- * below shows the series' weeks, not a latest row.
- *
- * A plain array rather than a computed: everything in it is read once from the
- * initial state, which never changes on this page.
- */
-const tiles = SECTORS.map(({ id, group }) => {
-	const feed = source(id)
-	const fuente = FUENTES[group]
+const vigentes = source('alerts')
+const minsal = alerts.filter((a) => a.group === 'minsal')
+const lead = minsal[0]
 
-	return {
-		id,
-		group,
-		name: sectorName(id),
-		publisher: fuente.caption,
-		feed,
-		// No count: the button opens the publisher's whole list, not this sector's.
-		moreText: t('epidemiologia', 'Ver todas: {fuente}', { fuente: fuente.caption }),
-		emptyText: emptyText(fuente.name),
-		degradedText: degradedText(fuente.name),
-	}
-})
+const alsoList = ref(null)
+const { visible: also, fits: alsoFits } = useFitPages(ref(minsal.slice(1, ENOUGH)), alsoList)
+
+const latestList = ref(null)
+const { visible: latest, fits: latestFits } = useFitPages(ref(alerts.filter((a) => a.group !== 'minsal').slice(0, ENOUGH)), latestList)
+
+const down = unreachable([
+	...sectors.filter((s) => s.id !== 'epi_alerts'),
+	{ id: 'reports', group: 'isp', feed: reports },
+])
 </script>
 
 <style scoped>
-/* Every card is as tall as what it holds, at every width, and the pane scrolls
-   like every other pane when that is taller than the screen.
-
-   Inicio used to be held to the viewport's height on a desktop, with its cards
-   allowed below their content (min-height: 0) so the board never scrolled. That
-   held for two cards. With six tiles it cannot: the grid squeezed each card
-   shorter than its text, the border stayed where the grid put it, and the text
-   ran on over the card below — measured on the lab at 1440×900 and 1100×900
-   after 0.11.0, hundreds of pixels on the ISP's long titles. Below 1024px the
-   cap had already been released for the same reason (#20); now nothing sets it,
-   so no title of any length can leave its card. scripts/layout.sh fails if one
-   ever does again.
-
-   Rows are packed to the top rather than stretched: empty space inside a bordered
-   card reads as something that failed to load, where the same space below the
-   content reads as nothing more to show. */
-.epi-inicio {
-	display: grid;
-	align-content: start;
-	gap: calc(var(--default-grid-baseline) * 4);
+.epi-inicio__notice {
+	margin-block: 0 calc(var(--default-grid-baseline) * 3);
 }
 
-.epi-inicio__sources {
+.epi-inicio__board {
+	flex: 1 0 auto;
 	display: grid;
-	/* Both halves are load-bearing, and each was measured on the instance for #20.
-	   min(320px, 100%) rather than a bare 320px: auto-fit collapses columns but
-	   never shrinks a track below its own floor, so at a 360px viewport — where
-	   this pane's content box is 281px — the card stayed 320px and Inicio, the
-	   landing pane, scrolled sideways.
-	   min-width: 0 because this is itself a grid item, and its automatic minimum
-	   is min-content. Without it the percentage inside min() resolves against an
-	   indefinite width and Chromium blows the grid out to 1968px at EVERY
-	   viewport — far worse than the 39px it was meant to fix. Neither line works
-	   alone: dropping the min() leaves the card clipped at 320px inside a 281px
-	   grid, which merely hides the overflow instead of removing it. */
-	grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+	grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+	gap: calc(var(--default-grid-baseline) * 8);
+}
+
+.epi-inicio__column,
+.epi-inicio__list {
+	display: flex;
+	flex-direction: column;
 	min-width: 0;
+}
+
+.epi-inicio__column {
 	gap: calc(var(--default-grid-baseline) * 3);
 }
 
-.epi-card {
-	display: flex;
-	flex-direction: column;
-	gap: calc(var(--default-grid-baseline) * 2);
-	padding: calc(var(--default-grid-baseline) * 3);
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-container);
+.epi-inicio__also {
+	flex: 1;
 }
 
-/* The primary source, said with an edge rather than a word or a new colour. */
-/* --color-warning is a pale cream FILL, not the orange; --color-element-warning
-   is the orange. Getting these the wrong way round is what made the old degraded
-   banner's border invisible (#14). */
-.epi-card--degraded {
-	border-color: var(--color-element-warning);
-}
-
-/* Wraps: the title and the freshness are independent, and at 360px they no
-   longer share a line once the pane clears the navigation toggle. Caught by
-   scripts/layout.sh at +5px rather than by looking. */
-.epi-card__head {
+.epi-inicio__head {
 	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
 	flex-wrap: wrap;
-	gap: calc(var(--default-grid-baseline) * 2);
-}
-
-/* The name and the publisher above it, as one flex item of the head: the
-   freshness badge beside them aligns with the first line, the publisher's. */
-.epi-card__name {
-	min-width: 0;
-}
-
-/* The publisher, above the name. "Farmacovigilancia" alone does not say whose it
-   is, and on this pane no navigation caption sits over the tile to say it. The
-   same small, spaced, grey label as a week's "Semana" below, so the two read as
-   one kind of thing — a label, never a second title. */
-.epi-card__eyebrow {
-	margin: 0;
-	font-size: var(--font-size-small);
-	letter-spacing: 0.06em;
-	color: var(--color-text-maxcontrast);
-	font-weight: var(--font-weight-heading);
-}
-
-/* Measured on core's own Dashboard, the closest thing to this pane in Nextcloud:
-   20px / 700 / no transform / -0.3px / --color-main-text. Ours was 13px, weight
-   600, UPPERCASE, +0.65px and maxcontrast grey — the opposite on all four axes,
-   which left the alert text outweighing the label that named it. The 20px is
-   written as 4/3 of --default-font-size, 15px in Nextcloud's default theme. */
-.epi-card__title {
-	margin: 0;
-	font-size: calc(var(--default-font-size) * 4 / 3);
-	font-weight: 700;
-	letter-spacing: -0.3px;
-	color: var(--color-main-text);
-}
-
-.epi-fresh {
-	display: inline-flex;
 	align-items: center;
-	gap: calc(var(--default-grid-baseline) * 1.5);
-	font-size: var(--font-size-small);
-	color: var(--color-text-maxcontrast);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
+	justify-content: space-between;
+	gap: 0 calc(var(--default-grid-baseline) * 4);
 }
 
-.epi-fresh__dot {
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: var(--color-success);
-	flex: 0 0 6px;
-}
-
-/* Small text on the warning fill must be --color-warning-text: the brand gold
-   measures 3.07:1 and does not reach AA below 24px (MAPEO.md §1). */
-.epi-fresh--stale {
-	color: var(--color-warning-text);
-	font-weight: var(--font-weight-heading);
-}
-
-.epi-fresh--stale .epi-fresh__dot {
-	background: var(--color-element-warning);
-}
-
-.epi-card__warn {
+.epi-inicio__head h2 {
 	margin: 0;
-	padding: calc(var(--default-grid-baseline) * 2) calc(var(--default-grid-baseline) * 3);
-	border-radius: var(--border-radius-element);
-	background: var(--color-warning);
-	color: var(--color-warning-text);
-	font-size: var(--font-size-small);
+	font-size: 1.35em;
+	line-height: 1.3;
 }
 
-.epi-card__list {
-	list-style: none;
+.epi-inicio__none {
+	margin: 0;
+}
+
+/* One column of whole rows; what does not fit flows into a second one, off to the
+   right, and fit.js leaves it out. height: 0 so the rows never make the board
+   taller: it is the board that says how many of them show. */
+.epi-inicio__rows {
+	flex: 1;
+	height: 0;
 	margin: 0;
 	padding: 0;
-	display: flex;
-	flex-direction: column;
-	/*
-		No clipping and no fade any more, and their removal is the point.
-
-		Both existed to serve a card stretched by a 1fr row: it held six titles in
-		whatever height the viewport left, so the last row was sliced mid-line and a
-		gradient turned that into "there is more" rather than broken rendering.
-
-		The card is now sized to its content and holds ONE whole alert, so the fade
-		had nothing to signal and instead dimmed the final line of a complete title —
-		making finished text look cut off, which is the exact opposite of the reason
-		the titles are shown whole. Its old comment even said the fade would "fall on
-		empty space and be invisible"; that was true of a stretched card and stopped
-		being true here.
-	*/
+	list-style: none;
+	columns: 1;
+	column-gap: calc(var(--default-grid-baseline) * 8);
+	column-fill: auto;
+	overflow: clip;
 }
 
-.epi-card__empty {
-	flex: 1 1 auto;
+.epi-inicio__rows > li {
+	break-inside: avoid;
 }
 
-.epi-card__more {
-	margin-top: auto;
-	align-self: flex-start;
+/* Room for one entry of three lines, so the pane scrolls before this list empties. */
+.epi-inicio__latest {
+	min-height: calc(var(--default-clickable-area) * 3);
 }
 
-/* The date sits under the title at every width. Beside it, "23 de septiembre de
-   2026" took ~150px of a ~330px tile, and the ISP's all-caps titles broke inside
-   their words (FARMACOVIGILAN / CIA) in the column that was left. Stacked, the
-   title gets the tile's full width back — the rule a phone already had (#20). */
-.epi-row {
+/* The newest title is longer than the room left: it is shown whole and the pane scrolls. */
+.epi-inicio__latest--one {
+	flex: none;
+	height: auto;
+}
+
+.epi-inicio__weeks {
+	margin-top: calc(var(--default-grid-baseline) * 3);
+	padding-top: calc(var(--default-grid-baseline) * 3);
+	border-top: 1px solid var(--color-border);
+}
+
+.epi-lead {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: calc(var(--default-grid-baseline) * 0.5);
-	min-height: var(--default-clickable-area);
-	padding: 0 calc(var(--default-grid-baseline) * 1.5);
-	border-radius: var(--border-radius-element);
+	gap: calc(var(--default-grid-baseline) * 2.5);
+	padding: calc(var(--default-grid-baseline) * 4) calc(var(--default-grid-baseline) * 5);
+	border-radius: var(--border-radius-container);
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
 }
 
-.epi-row:hover {
-	background: var(--color-background-hover);
+.epi-lead__when,
+.epi-lead__title {
+	margin: 0;
+	color: inherit;
 }
 
-/* A tile is a summary: its latest title whole, at the small size, and the pane
-   it opens at full size. At the body size the ISP's 170-character titles made
-   their tiles twice as tall as their neighbours. */
-.epi-row a {
-	flex: 1;
-	min-width: 0;
-	font-size: var(--font-size-small);
-	line-height: 1.4;
-	color: var(--color-main-text);
-	text-decoration: none;
-	/* MINSAL titles carry 52-character tokens with no break opportunity in them
-	   (B27_N_1709_REFUERZA_VACUNACION_CONTRA_SARAMPION_2025), and the intrinsic
-	   minimum is what overflows a phone. Same rule, same reason, as AlertRow. */
+/* Whole, however long: it tells the clinic what to do. */
+.epi-lead__title {
+	font-size: 1.3em;
+	line-height: 1.3;
 	overflow-wrap: anywhere;
 }
 
-.epi-row a:hover,
-.epi-row a:focus-visible {
-	text-decoration: underline;
-}
+/* «También vigentes» is one press away on Alertas; a phone keeps what is newest. */
+@media (max-width: 1024px) {
+	.epi-lead {
+		gap: calc(var(--default-grid-baseline) * 1.5);
+		padding: calc(var(--default-grid-baseline) * 2.5) calc(var(--default-grid-baseline) * 4);
+	}
 
-.epi-row__when {
-	font-size: var(--font-size-small);
-	color: var(--color-text-maxcontrast);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
+	.epi-lead__title {
+		font-size: 1.1em;
+	}
 
-.epi-weeks {
-	display: flex;
-	gap: calc(var(--default-grid-baseline) * 3);
-	flex-wrap: wrap;
-}
+	.epi-inicio__weeks {
+		margin-top: calc(var(--default-grid-baseline) * 2);
+		padding-top: calc(var(--default-grid-baseline) * 2);
+	}
 
-.epi-week {
-	flex: 1 1 180px;
-	display: flex;
-	align-items: baseline;
-	gap: calc(var(--default-grid-baseline) * 2.5);
-	min-width: 0;
-	padding: calc(var(--default-grid-baseline) * 2.5) calc(var(--default-grid-baseline) * 3);
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-element);
-	color: var(--color-main-text);
-	text-decoration: none;
-}
+	.epi-inicio__board {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		gap: calc(var(--default-grid-baseline) * 3);
+	}
 
-.epi-week:hover {
-	background: var(--color-background-hover);
+	.epi-inicio__also {
+		display: none;
+	}
 }
-
-.epi-week b {
-	font-size: 1.7em;
-	line-height: 1;
-	font-weight: var(--font-weight-heading);
-	font-variant-numeric: tabular-nums;
-}
-
-.epi-week__meta {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
-.epi-week__meta small {
-	font-size: var(--font-size-small);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--color-text-maxcontrast);
-	font-weight: var(--font-weight-heading);
-}
-
-.epi-week__meta span {
-	font-size: var(--font-size-small);
-	color: var(--color-text-maxcontrast);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
 </style>

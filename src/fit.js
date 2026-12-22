@@ -39,12 +39,14 @@ export function pageStarts(lefts, stride) {
  *
  * @param {import('vue').Ref<Array>} rows - every row, in order
  * @param {import('vue').Ref<HTMLElement>} list - the element whose children they are
- * @return {object} `{ visible, page, pages, turn }`; `page` counts from 0
+ * @return {object} `{ visible, fits, page, pages, turn }`; `page` counts from 0
  */
 export function useFitPages(rows, list) {
 	const starts = ref([0])
 	const page = ref(0)
 	const measuring = ref(true)
+	/** Whether the first row fits whole: a list with a floor of its own never needs to ask. */
+	const fits = ref(true)
 
 	const visible = computed(() => (measuring.value
 		? rows.value
@@ -53,6 +55,7 @@ export function useFitPages(rows, list) {
 	/** Hidden, the list has no width to measure: it stays pending until it shows. */
 	async function measure() {
 		measuring.value = true
+		fits.value = true
 		await nextTick()
 		const box = list.value
 		if (!box?.clientWidth) {
@@ -64,6 +67,7 @@ export function useFitPages(rows, list) {
 		const first = starts.value[page.value]
 		starts.value = pageStarts([...box.children].map((row) => row.getBoundingClientRect().left - left), stride)
 		page.value = starts.value.findLastIndex((start) => start <= first)
+		fits.value = !box.children[0] || (box.children[0].getClientRects().length === 1 && box.children[0].offsetHeight <= box.clientHeight)
 		measuring.value = false
 	}
 
@@ -77,7 +81,10 @@ export function useFitPages(rows, list) {
 	// late changes the rows inside a list that keeps its size.
 	const observer = new ResizeObserver(measure)
 	onMounted(() => {
-		observer.observe(list.value)
+		// A screen may leave the list out altogether, when it has nothing to put in it.
+		if (list.value) {
+			observer.observe(list.value)
+		}
 		document.fonts.addEventListener('loadingdone', measure)
 	})
 	onBeforeUnmount(() => {
@@ -94,5 +101,5 @@ export function useFitPages(rows, list) {
 		page.value = Math.min(Math.max(page.value + step, 0), pages.value - 1)
 	}
 
-	return { visible, page, pages, turn }
+	return { visible, fits, page, pages, turn }
 }

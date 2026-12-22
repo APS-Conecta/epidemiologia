@@ -12,8 +12,8 @@ this app.
 _Avoid_: feed, canal, origen — and **institución as a synonym for fuente**. Naming the institution is
 correct; a result that does not say which one it came from is the defect this distinction prevents.
 
-**Sector** — an alert fuente as a reader meets it: its part of the one list on Alertas and its tile on
-Inicio, named by `src/panes.js`. Six, one per alert fuente. The informe has a pane but is not a
+**Sector** — an alert fuente as a reader meets it: its part of the one list that
+Alertas and Inicio read, held by `src/panes.js`. Six, one per alert fuente. The informe has a pane but is not a
 sector: it is a series of informes, not a list of alertas.
 _Avoid_: **sector as a synonym for fuente** — the fuente is what is fetched, the sector is where it is
 read, and the two are counted differently

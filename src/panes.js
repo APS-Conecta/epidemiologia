@@ -41,15 +41,6 @@ const PANE_NAMES = {
 	epivigila: () => t('epidemiologia', 'EPIVIGILA'),
 }
 
-const SECTOR_NAMES = {
-	alerts: () => t('epidemiologia', 'Alertas vigentes'),
-	epi_alerts: () => t('epidemiologia', 'Departamento de Epidemiología'),
-	isp_anamed: () => t('epidemiologia', 'Medicamentos (ANAMED)'),
-	isp_pharmacovigilance: () => t('epidemiologia', 'Farmacovigilancia'),
-	isp_cosmetics: () => t('epidemiologia', 'Vigilancia de cosméticos'),
-	paho_alerts: () => t('epidemiologia', 'Alertas y actualizaciones'),
-}
-
 /**
  * Thunks rather than plain strings: `t()` needs the l10n bundle loaded. An
  * unknown id answers undefined (F2) — the registry has no entry for it, and
@@ -60,13 +51,6 @@ const SECTOR_NAMES = {
  */
 export function paneName(id) {
 	return PANE_NAMES[id]?.()
-}
-
-/**
- * @param id
- */
-export function sectorName(id) {
-	return SECTOR_NAMES[id]?.()
 }
 
 /** The registry's ids, in order — what layout.mjs counts and the tests walk. */

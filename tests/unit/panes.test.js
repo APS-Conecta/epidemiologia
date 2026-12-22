@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PANE_IDS, paneName, PANES, sectorName, SECTORS } from '../../src/panes.js'
+import { PANE_IDS, paneName, PANES, SECTORS } from '../../src/panes.js'
 
 /** A repo file as text — the other side of a contract this module cannot import. */
 const text = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
@@ -28,14 +28,14 @@ describe('the registry (L3-18)', () => {
 		}
 	})
 
-	it('names the six sectors, in the order that decides which copy is kept', () => {
-		expect(SECTORS.map((s) => [s.id, s.group, typeof sectorName(s.id)])).toEqual([
-			['alerts', 'minsal', 'string'],
-			['epi_alerts', 'minsal', 'string'],
-			['isp_anamed', 'isp', 'string'],
-			['isp_pharmacovigilance', 'isp', 'string'],
-			['isp_cosmetics', 'isp', 'string'],
-			['paho_alerts', 'ops', 'string'],
+	it('holds the six sectors, in the order that decides which copy is kept', () => {
+		expect(SECTORS.map((s) => [s.id, s.group])).toEqual([
+			['alerts', 'minsal'],
+			['epi_alerts', 'minsal'],
+			['isp_anamed', 'isp'],
+			['isp_pharmacovigilance', 'isp'],
+			['isp_cosmetics', 'isp'],
+			['paho_alerts', 'ops'],
 		])
 	})
 

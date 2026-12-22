@@ -198,18 +198,22 @@ function open(pane, group = null) {
 		calc(var(--default-clickable-area) + var(--default-grid-baseline) * 4);
 }
 
-/* Inicio takes the pane's whole width for its board of tiles. Not its height:
-   it used to be held to the viewport so the board never scrolled, and with six
-   tiles that squeezed cards shorter than their text, which then ran over the
-   card below (#20 measured the same below 1024px). It scrolls
-   now — see InicioPane's .epi-inicio. */
-.epi:has(> .epi-inicio:not([style*="display: none"])) {
+/* A pane that fills the window is as tall as the content area and scrolls nothing,
+   until the window is too low for its lists' own minimum (ADR-0019). Inicio does so
+   at every width; the others only where there is room for columns. */
+.epi:has(> .epi-fill--always:not([style*="display: none"])) {
+	box-sizing: border-box;
+	height: 100%;
 	max-width: none;
-	padding-bottom: calc(var(--default-grid-baseline) * 6);
+	padding-bottom: calc(var(--default-grid-baseline) * 3);
 }
 
-/* A pane that fills the window is as tall as the content area and scrolls nothing,
-   until the window is too low for its list's own minimum (ADR-0019). */
+.epi-fill--always {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
 @media (min-width: 1025px) {
 	.epi:has(> .epi-fill:not([style*="display: none"])) {
 		box-sizing: border-box;

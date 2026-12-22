@@ -1,4 +1,6 @@
 import { loadState } from '@nextcloud/initial-state'
+import { SECTORS } from './panes.js'
+import { mergeSectors } from './pure.js'
 
 /**
  * The initial-state half (L3-17): the only module in src/ that reads the
@@ -43,8 +45,14 @@ export function source(id) {
 	return sources[id] === undefined ? DEGRADED_EMPTY : sources[id]
 }
 
-/** The one fuente read by name: the informe, which is no alert sector (ReportPane, Inicio's last card). */
+/** The one fuente read by name: the informe, which is no alert sector (ReportPane, Inicio's row of weeks). */
 export const reports = source('reports')
 
 /** Not a source: a constant URL with nothing to fetch, parse, cache or degrade. */
 export const tablero = loadState(APP, 'tablero', '')
+
+/** Every alert sector with its feed: [{ id, group, feed }], in the registry's order. */
+export const sectors = SECTORS.map((sector) => ({ ...sector, feed: source(sector.id) }))
+
+/** Every sector's alerts as the one list Alertas and Inicio read. */
+export const alerts = mergeSectors(sectors)
