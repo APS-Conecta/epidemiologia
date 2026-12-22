@@ -10,6 +10,9 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **ISP connection (#140):** the four ISP fuentes read again: the app ships the GlobalSign R46 intermediate that
+  the ISP's certificate chains to since 2026-11-12, in place of the R6 one.
+
 ## [0.12.2] — 2026-12-19
 
 - **Agent rules (#194):** `AGENTS.md` opens with the org's shared block from `APS-Conecta/.github`, and
