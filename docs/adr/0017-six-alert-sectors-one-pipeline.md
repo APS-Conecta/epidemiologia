@@ -6,7 +6,8 @@
 not the twenty-four — and the informe stays the ISP's one series, as ADR-0016 left it. Extends
 [ADR-0014](0014-the-fuentes-follow-their-publishers.md) (each list is read where its publisher
 publishes it) and [ADR-0015](0015-the-fuentes-persist-and-the-fetcher-introduces-itself.md) (every
-fuente persists, and the fetcher names itself).
+fuente persists, and the fetcher names itself). [ADR-0019](0019-one-alertas-screen-newest-first.md)
+replaced its one pane per sector on 2026-12-22.
 
 ## The request
 

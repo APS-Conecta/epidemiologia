@@ -24,7 +24,7 @@ const DEGRADED_EMPTY = { items: [], fetched_at: null, degraded: true }
  * PageController that has to be spelled identically in two languages, so two
  * of them were two chances to typo a source into silence. PHP enumerates the
  * sources in Service/Sources.php; the registry (src/panes.js) names the ones
- * a sector pane renders, and panes.test.js holds its spelling to PHP's.
+ * Alertas and Inicio render, and panes.test.js holds its spelling to PHP's.
  *
  * Always pass a fallback: loadState() throws when the key is absent, and an
  * absent key is exactly what a forgotten rebuild or a renamed provider produces.

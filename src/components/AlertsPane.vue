@@ -1,32 +1,39 @@
 <!--
-	One alert sector's list. Every sector is this pane, told apart by its registry id.
+	Every sector's alerts as one list, newest first (ADR-0019).
 
-	It was degreyd's alone until six sectors came to share the pipeline behind it,
-	one pane each. What differed between them — which fuente, whose, the address a
-	reader is sent to, the noun the toolbar counts in, the radio names — is read
-	off the registry entry (src/panes.js) and the maps keyed by it, so a sector
-	joins by adding an entry there, not a file here.
-
-	All six are mounted at once (v-show, App.vue), and a native radio's `name` is
-	document-wide: the menus' radio names carry the pane id, or choosing a year on
-	one pane would untick another's. layout.mjs check 10 watches for exactly that.
+	The six sectors were a pane each, so "what is new?" took six visits and a note
+	the ISP files twice was met twice. Merging, order and one-entry-per-URL are
+	pure.js's; this pane narrows the result and says whose each alert is.
 -->
 <template>
 	<section>
-		<PaneHeader :title="paneName(pane)" />
+		<PaneHeader :title="paneName('alertas')" />
 
-		<DegradedNotice v-if="feed.degraded" :source="fuente.name" :url="SITIOS[sector.source]" />
+		<DegradedNotice v-if="down.length" :sources="down" />
 
 		<FilterBar
 			:query="query"
 			:count="countLabel"
-			:fetchedAt="feed.fetched_at"
+			:fetchedAt="fetchedAt"
 			:active="activeFilters"
 			@update:query="query = $event"
 			@clear="clearFilter">
+			<NcRadioGroup
+				class="epi-institutions"
+				:label="t('epidemiologia', 'Institución')"
+				hideLabel
+				:modelValue="institution ?? ALL"
+				@update:modelValue="$emit('update:institution', $event === ALL ? null : $event)">
+				<NcRadioGroupButton :label="t('epidemiologia', 'Todas')" :value="ALL" />
+				<NcRadioGroupButton
+					v-for="(fuente, group) in FUENTES"
+					:key="group"
+					:label="fuente.caption"
+					:value="group" />
+			</NcRadioGroup>
 			<FilterMenu
 				:label="t('epidemiologia', 'Año')"
-				:radioName="`${pane}-year`"
+				radioName="alertas-year"
 				:anyLabel="t('epidemiologia', 'Todos los años')"
 				:options="years"
 				:modelValue="year"
@@ -37,7 +44,7 @@
 			</FilterMenu>
 			<FilterMenu
 				:label="t('epidemiologia', 'Mes')"
-				:radioName="`${pane}-month`"
+				radioName="alertas-month"
 				:anyLabel="t('epidemiologia', 'Todos los meses')"
 				:options="months"
 				:modelValue="month"
@@ -46,11 +53,11 @@
 					<CalendarMonthOutline :size="18" />
 				</template>
 			</FilterMenu>
-			<!-- Drawn only where the items carry a tipo — the OPS/OMS list, today. -->
+			<!-- Drawn only where the items carry a tipo — the OPS/OMS's, today. -->
 			<FilterMenu
 				v-if="tipos.length"
 				:label="t('epidemiologia', 'Tipo')"
-				:radioName="`${pane}-tipo`"
+				radioName="alertas-tipo"
 				:anyLabel="t('epidemiologia', 'Todos los tipos')"
 				:options="tipos"
 				:modelValue="tipo"
@@ -61,34 +68,37 @@
 			</FilterMenu>
 		</FilterBar>
 
-		<!-- 75 rows is ~600 DOM nodes, rendered once from initial state with no
-		     images. Virtualising that would be a liability, not an optimisation. -->
-		<ul v-if="shown.length" class="epi-list">
-			<AlertRow
-				v-for="alert in shown"
-				:key="alert.url"
-				:title="alert.title"
-				:url="alert.url">
-				<template #meta>
-					<!-- The day where the publisher gives one; the month where it does
-					     not — MINSAL's pages publish none, and a day is never invented
-					     from a month. No tipo here: the title's own first words say it. -->
-					<span class="epi-alert__when">{{ alert.date ? fecha(alert.date) : mes(alert.month) }}</span>
-				</template>
-			</AlertRow>
-		</ul>
+		<section v-for="group in byMonth(shown)" :key="group.id" class="epi-month">
+			<h3 class="epi-month__name">
+				{{ group.label }}
+			</h3>
+			<ul class="epi-list">
+				<AlertRow
+					v-for="alert in group.items"
+					:key="alert.url"
+					:title="alert.title"
+					:url="alert.url">
+					<template #meta>
+						<!-- The day where the publisher gives one; where it does not, the
+						     month's heading is all there is to say. -->
+						<span class="epi-alert__when">
+							<b>{{ FUENTES[alert.group].caption }}</b>
+							<template v-if="alert.date"> · {{ fecha(alert.date) }}</template>
+						</span>
+					</template>
+				</AlertRow>
+			</ul>
+		</section>
 
 		<!--
 			Three emptinesses, and telling them apart is the whole point. Items that no
-			filter lets through are the reader's search, not the publisher's silence —
-			saying "nothing matched" to a reader who had not searched blamed them for an
-			outage. Zero items, answered, is the publisher saying zero. Zero items, NOT
-			answered, is neither: the warning above is the whole truth, and an "Sin
-			alertas" beside it would be the claim L3-14 exists to refuse — and the state
-			four sectors are in from a datacentre. layout.mjs check 11 holds it.
+			filter lets through are the reader's search, not the publisher's silence.
+			Zero items, answered, is the publisher saying zero. Zero items, NOT answered,
+			is neither: the warning above is the whole truth, and a "Sin alertas" beside
+			it would be the claim L3-14 exists to refuse. layout.mjs check 11 holds it.
 		-->
 		<NcEmptyContent
-			v-else-if="feed.items.length"
+			v-if="!shown.length && items.length"
 			:name="t('epidemiologia', 'Sin coincidencias')"
 			:description="t('epidemiologia', 'Nada en esta lista coincide con esos filtros.')">
 			<template #icon>
@@ -96,9 +106,9 @@
 			</template>
 		</NcEmptyContent>
 		<NcEmptyContent
-			v-else-if="!feed.degraded"
+			v-else-if="!items.length && !down.length"
 			:name="t('epidemiologia', 'Sin alertas')"
-			:description="emptyText(fuente.name)">
+			:description="institution ? emptyText(FUENTES[institution].name) : undefined">
 			<template #icon>
 				<Magnify :size="20" />
 			</template>
@@ -108,8 +118,10 @@
 
 <script setup>
 import { t } from '@nextcloud/l10n'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcRadioGroup from '@nextcloud/vue/components/NcRadioGroup'
+import NcRadioGroupButton from '@nextcloud/vue/components/NcRadioGroupButton'
 import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline.vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
@@ -120,42 +132,53 @@ import FilterBar from './FilterBar.vue'
 import FilterMenu from './FilterMenu.vue'
 import PaneHeader from './PaneHeader.vue'
 import { useFilters } from '../filters.js'
-import { paneName, PANES } from '../panes.js'
-import { countText, emptyText, fecha, FUENTES, mes, SITIOS, tipoOptions } from '../pure.js'
+import { paneName, SECTORS } from '../panes.js'
+import { byMonth, countText, emptyText, fecha, FUENTES, mergeSectors, tipoOptions, unreachable } from '../pure.js'
 import { source } from '../state.js'
 
 const props = defineProps({
-	/** The registry id of the sector this instance shows (src/panes.js). */
-	pane: { type: String, required: true },
+	/** The institution shown, by its key in FUENTES; null for all. */
+	institution: { type: [String, null], default: null },
 })
 
-// Read once, not followed: an instance is mounted for one sector and never changes it.
-const sector = PANES.find((p) => p.id === props.pane)
-const feed = source(sector.source)
-const fuente = FUENTES[sector.group]
+defineEmits(['update:institution'])
 
-// The filter pair, its menus and its stranding rule live in src/filters.js — the
-// copies had already drifted once (#44), which is why they live there and not here.
-// Every item carries year and month, and a stream's a day besides (openapi.json).
-const { query, year, month, years, months, matches, active, clear } = useFilters(feed.items, {
+/** A radio's value is a string, so "every institution" needs one of its own. */
+const ALL = 'all'
+
+const sectors = SECTORS.map((sector) => ({ ...sector, feed: source(sector.id) }))
+const everything = mergeSectors(sectors)
+
+const chosen = computed(() => sectors.filter((s) => !props.institution || s.group === props.institution))
+const items = computed(() => everything.filter((a) => !props.institution || a.group === props.institution))
+const down = computed(() => unreachable(chosen.value))
+
+/** The oldest reading among the lists shown: the page is as fresh as its stalest part. */
+const fetchedAt = computed(() => {
+	const read = chosen.value.map((s) => s.feed.fetched_at).filter(Boolean)
+	return read.length ? Math.min(...read) : null
+})
+
+const { query, year, month, years, months, matches, active, clear } = useFilters(items, {
 	yearOf: (a) => a.year,
 	monthOf: (a) => a.month,
 	textOf: (a) => a.title,
 })
 
-/*
- * The Tipo, composed on top of the shared three the way the ISP pane composed its
- * category until it retired (ADR-0016): useFilters' docblock keeps a pane's own
- * predicate in the pane. Options come from the data, so a list without tipos has none.
- */
+// The Tipo is this pane's own predicate, composed on the shared three (useFilters' docblock).
 const tipo = ref(null)
-const tipos = tipoOptions(feed.items)
+const tipos = computed(() => tipoOptions(items.value))
+watch(tipos, (options) => {
+	if (tipo.value && !options.some((o) => o.id === tipo.value)) {
+		tipo.value = null
+	}
+})
 
 const shown = computed(() => matches.value.filter((a) => !tipo.value || a.tipo === tipo.value))
 
 /** The shared tokens, plus the Tipo's — worded as its menu words it. */
 const activeFilters = computed(() => (tipo.value
-	? [...active.value, { id: 'tipo', label: tipos.find((o) => o.id === tipo.value)?.label ?? tipo.value }]
+	? [...active.value, { id: 'tipo', label: tipos.value.find((o) => o.id === tipo.value)?.label ?? tipo.value }]
 	: active.value))
 
 /**
@@ -170,11 +193,31 @@ function clearFilter(id) {
 	}
 }
 
-/** The toolbar's count — none for a fuente nobody could read that holds nothing (pure.js). */
-const countLabel = computed(() => countText(fuente, feed, shown.value.length))
+const countLabel = computed(() => countText(chosen.value.map((s) => s.feed), everything.length, shown.value.length))
 </script>
 
 <style scoped>
+.epi-institutions {
+	flex: 0 1 auto;
+}
+
+/* At 360px the four buttons are 6px wider than the pane at the default size. */
+@media (max-width: 480px) {
+	.epi-institutions {
+		font-size: var(--font-size-small);
+	}
+}
+
+.epi-month__name {
+	margin: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 2) var(--default-grid-baseline);
+	font-size: inherit;
+	color: var(--color-text-maxcontrast);
+}
+
+.epi-month__name::first-letter {
+	text-transform: uppercase;
+}
+
 .epi-list {
 	list-style: none;
 	margin: 0;
@@ -188,5 +231,4 @@ const countLabel = computed(() => countText(fuente, feed, shown.value.length))
 	font-size: var(--font-size-small);
 	font-variant-numeric: tabular-nums;
 }
-
 </style>

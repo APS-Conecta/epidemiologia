@@ -23,31 +23,22 @@ export { fold }
  * source as text; the constants are the machine-checked half now. DegradedNotice's
  * docblock is the sentence-level rationale.
  *
- * Keyed by the registry's group (src/panes.js), which groups by publisher, so a
- * sector pane finds its publisher as FUENTES[group]. `caption` is the publisher
- * standing alone, with no article: the navigation's caption over its rows, and
- * the label over its tiles on Inicio — one string, so the two cannot drift.
- * `count` is the publisher's
- * noun for what its lists hold, as the toolbar counts them: MINSAL's two lists
- * are in-force sets, so "vigentes" carries a fact; the ISP's are alertas; the
- * OPS/OMS list mixes alertas, actualizaciones and other publications, so it
- * counts publicaciones. A literal pair each, because n() needs both forms whole.
+ * Keyed by a sector's group (src/panes.js). `caption` is the publisher standing
+ * alone, with no article: Alertas' institution buttons and entries and Inicio's
+ * tiles all read it, so they cannot name one publisher two ways.
  */
 export const FUENTES = {
 	minsal: {
 		name: 'MINSAL',
 		caption: 'MINSAL',
-		count: (k) => n('epidemiologia', '%n alerta vigente', '%n alertas vigentes', k),
 	},
 	isp: {
 		name: t('epidemiologia', 'el ISP'),
 		caption: t('epidemiologia', 'ISP'),
-		count: (k) => n('epidemiologia', '%n alerta', '%n alertas', k),
 	},
 	ops: {
 		name: t('epidemiologia', 'la OPS/OMS'),
 		caption: t('epidemiologia', 'OPS/OMS'),
-		count: (k) => n('epidemiologia', '%n publicación', '%n publicaciones', k),
 	},
 }
 
@@ -168,26 +159,98 @@ export function emptyText(fuente) {
 }
 
 /**
- * What the toolbar counts, in the publisher's noun — or nothing at all.
+ * What the toolbar counts — or nothing at all.
  *
- * Nothing for a fuente nobody could read that holds nothing (L3-14, CONTEXT.md's
- * Estado degradado): "0 alertas vigentes" beside the warning is the publisher-said-zero
- * claim the pane's empty states already refuse, made in the toolbar instead. A last
- * copy served degraded still counts what it holds, and a fuente that answered zero
- * says zero.
+ * Nothing when no list shown could be read and none holds anything (L3-14,
+ * CONTEXT.md's Estado degradado): "0 alertas" beside the warning is the
+ * publisher-said-zero claim the pane's empty states already refuse. A last copy
+ * served degraded still counts what it holds.
  *
- * @param fuente
- * @param feed
- * @param shown
+ * @param feeds - The feeds of the sectors shown.
+ * @param total - Every alert the pane holds, whatever the filters.
+ * @param shown - The ones the filters let through.
  */
-export function countText(fuente, feed, shown) {
-	const total = feed.items.length
-	if (feed.degraded && !total) {
+export function countText(feeds, total, shown) {
+	if (unread(feeds)) {
 		return ''
 	}
+	const all = n('epidemiologia', '%n alerta', '%n alertas', total)
 	return shown === total
-		? fuente.count(total)
-		: t('epidemiologia', '{shown} de {total}', { shown, total: fuente.count(total) })
+		? all
+		: t('epidemiologia', '{shown} de {total}', { shown, total: all })
+}
+
+/**
+ * Whether nobody could read any of these lists and none holds a last copy: the
+ * state that must never be told as "Sin alertas".
+ *
+ * @param feeds
+ */
+export function unread(feeds) {
+	return feeds.every((feed) => feed.degraded && !feed.items.length)
+}
+
+/**
+ * Every sector's alerts as one list, newest first, each with its publisher's key.
+ *
+ * One entry per URL: the ISP files a pharmacovigilance note under two of its
+ * categories, and a reader should meet it once. MINSAL's page gives a month and no
+ * day, so its alerts open their month: a day is never invented, and last would
+ * read as the month's oldest.
+ *
+ * @param sectors - [{ group, feed }], in the order that decides which copy is kept.
+ */
+export function mergeSectors(sectors) {
+	const byUrl = new Map()
+	for (const { group, feed } of sectors) {
+		for (const item of feed.items) {
+			if (!byUrl.has(item.url)) {
+				byUrl.set(item.url, { ...item, group })
+			}
+		}
+	}
+	const key = (item) => item.date ?? `${item.month}-99`
+
+	return [...byUrl.values()].sort((a, b) => key(b).localeCompare(key(a)))
+}
+
+/**
+ * An ordered list cut where its month changes: [{ id, label, items }].
+ *
+ * @param items
+ */
+export function byMonth(items) {
+	const months = []
+	for (const item of items) {
+		if (months.at(-1)?.id !== item.month) {
+			months.push({ id: item.month, label: mes(item.month), items: [] })
+		}
+		months.at(-1).items.push(item)
+	}
+
+	return months
+}
+
+/**
+ * Who could not be reached among these sectors, once each: [{ name, url }].
+ *
+ * The Departamento de Epidemiología is named apart from MINSAL because its page
+ * fails on its own: "MINSAL" would doubt the alertas vigentes beside it.
+ *
+ * @param sectors - [{ id, group, feed }]
+ */
+export function unreachable(sectors) {
+	const names = new Map()
+	for (const { id, group, feed } of sectors) {
+		const name = id === 'epi_alerts'
+			? t('epidemiologia', 'el Departamento de Epidemiología del MINSAL')
+			: FUENTES[group].name
+		if (feed.degraded && !names.has(name)) {
+			names.set(name, SITIOS[id])
+		}
+	}
+
+	return [...names].map(([name, url]) => ({ name, url }))
 }
 
 /**

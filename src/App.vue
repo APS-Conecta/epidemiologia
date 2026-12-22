@@ -6,94 +6,20 @@
 			the one unambiguous defect that ticket found.
 		-->
 		<NcAppNavigation :aria-label="t('epidemiologia', 'Epidemiología')">
-			<!--
-				The DEFAULT slot, not `#list`, and that is forced rather than chosen.
-				`#list` wraps its content in one NcAppNavigationList — a single <ul> —
-				so several captioned lists inside it produce `ul > ul`, which is invalid
-				and destroys list semantics. Measured on the instance before this was
-				fixed; it is the same class of defect #14 closed. `#list` is for one flat
-				list. Files uses the default slot too (#26).
-
-				Each caption is the first <li> of the list it labels, because a caption
-				without `is-heading` renders an <li> and an <li> loose in the body <div>
-				is equally invalid. It labels its own list through aria-labelledby.
-
-				Not `is-heading`: that renders h{max(2, level)} and the navigation
-				precedes the content, so the captions would sit at level 2 immediately
-				above the content's level 1 — the level-skip audit tools flag. ADR-0005
-				records the cost: a screen-reader user loses H-key jumping between groups.
-			-->
-			<NcAppNavigationList :aria-label="t('epidemiologia', 'Vistas')">
+			<!-- `#list`: one flat list and no captions. The panes are screens, and
+			     whose an alert is, each entry says itself (ADR-0019). -->
+			<template #list>
 				<NcAppNavigationItem
-					v-for="pane in top"
+					v-for="pane in PANES"
 					:key="pane.id"
-					:name="pane.name"
+					:name="paneName(pane.id)"
 					:active="current === pane.id"
 					@click="current = pane.id">
 					<template #icon>
-						<component :is="pane.icon" :size="20" />
+						<component :is="ICONS[pane.icon]" :size="20" />
 					</template>
 				</NcAppNavigationItem>
-			</NcAppNavigationList>
-
-			<!-- The registry's 'minsal' group, rendered under one caption because
-			     the rows share a publisher (ADR-0008) — see src/panes.js. -->
-			<NcAppNavigationList aria-labelledby="epi-nav-minsal">
-				<NcAppNavigationCaption :name="FUENTES.minsal.caption" headingId="epi-nav-minsal" />
-				<NcAppNavigationItem
-					v-for="pane in minsal"
-					:key="pane.id"
-					:name="pane.name"
-					:active="current === pane.id"
-					@click="current = pane.id">
-					<template #icon>
-						<component :is="pane.icon" :size="20" />
-					</template>
-				</NcAppNavigationItem>
-			</NcAppNavigationList>
-
-			<!-- The ISP, in its own list because an <li> loose in this <div> is as
-			     invalid as a nested <ul> — ADR-0005 measured that.
-			     The caption arrived when this list gained the alertas sanitarias'
-			     six rows, because one row could name its own publisher and six
-			     could not each repeat it (#52). Those rows retired with the fuente
-			     (ADR-0016); the list holds four again — the informe and three of
-			     the ISP's alert categories — and not one of their names says who
-			     publishes it, so the institution is still this caption's one job.
-			     Whether the rows fit the column is scripts/layout.mjs check 7's to
-			     say, at every viewport: a new row is exactly the kind of thing a
-			     comment cannot notice, and the last number written here (538px in
-			     682px at 360×740, 2026-08-05) measured a different set of rows. -->
-			<NcAppNavigationList aria-labelledby="epi-nav-isp">
-				<NcAppNavigationCaption :name="FUENTES.isp.caption" headingId="epi-nav-isp" />
-				<NcAppNavigationItem
-					v-for="pane in isp"
-					:key="pane.id"
-					:name="pane.name"
-					:active="current === pane.id"
-					@click="current = pane.id">
-					<template #icon>
-						<component :is="pane.icon" :size="20" />
-					</template>
-				</NcAppNavigationItem>
-			</NcAppNavigationList>
-
-			<!-- The OPS/OMS: the third publisher, under a caption of its own like the
-			     two above (ADR-0008) and written out the same way. Its one row names
-			     what the list holds; the caption names whose it is. -->
-			<NcAppNavigationList aria-labelledby="epi-nav-ops">
-				<NcAppNavigationCaption :name="FUENTES.ops.caption" headingId="epi-nav-ops" />
-				<NcAppNavigationItem
-					v-for="pane in ops"
-					:key="pane.id"
-					:name="pane.name"
-					:active="current === pane.id"
-					@click="current = pane.id">
-					<template #icon>
-						<component :is="pane.icon" :size="20" />
-					</template>
-				</NcAppNavigationItem>
-			</NcAppNavigationList>
+			</template>
 
 			<!--
 				The footer is what gives the column a bottom. #26 measured four items
@@ -147,14 +73,15 @@
 					     (F5): nested refs are not unwrapped in v-bind objects,
 					     and the tablero's first-open latch would read as
 					     always-truthy. The template's render proxy unwraps
-					     `tableroSeen` here. `pane` tells the six alert sectors
-					     apart, all one AlertsPane; undefined, like `mounted`,
-					     renders no attribute on the panes that take neither. -->
+					     `tableroSeen` here. `institution`, like `mounted`, is
+					     undefined, and so no attribute, on the panes that take none. -->
 					<component
 						:is="pane.component"
 						v-show="current === pane.id"
-						:pane="pane.sector ? pane.id : undefined"
+						:key="pane.id === 'alertas' ? visit : undefined"
+						:institution="pane.id === 'alertas' ? institution : undefined"
 						:mounted="pane.id === 'tablero' ? tableroSeen : undefined"
+						@update:institution="institution = $event"
 						@open="open" />
 				</ErrorBoundary>
 			</div>
@@ -167,20 +94,13 @@ import { t } from '@nextcloud/l10n'
 import { markRaw, ref, watch } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
-import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
-import NcAppNavigationList from '@nextcloud/vue/components/NcAppNavigationList'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import Alert from 'vue-material-design-icons/Alert.vue'
 import ChartBellCurve from 'vue-material-design-icons/ChartBellCurve.vue'
 import ChartBox from 'vue-material-design-icons/ChartBox.vue'
-import ClipboardPulse from 'vue-material-design-icons/ClipboardPulse.vue'
-import Earth from 'vue-material-design-icons/Earth.vue'
 import Home from 'vue-material-design-icons/Home.vue'
-import Lipstick from 'vue-material-design-icons/Lipstick.vue'
-import Pill from 'vue-material-design-icons/Pill.vue'
 import ShieldAccount from 'vue-material-design-icons/ShieldAccount.vue'
-import Virus from 'vue-material-design-icons/Virus.vue'
 import AlertsPane from './components/AlertsPane.vue'
 import EpivigilaPane from './components/EpivigilaPane.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
@@ -188,7 +108,6 @@ import InicioPane from './components/InicioPane.vue'
 import ReportPane from './components/ReportPane.vue'
 import TableroPane from './components/TableroPane.vue'
 import { paneName, PANES } from './panes.js'
-import { FUENTES } from './pure.js'
 
 const current = ref('inicio')
 
@@ -200,85 +119,51 @@ watch(current, (pane) => {
 	}
 })
 
+/** The institution Alertas shows, null for all: Inicio's links choose it (ADR-0019). */
+const institution = ref(null)
+
+/** Alertas' key: a link opens it anew, so a search left there cannot hide what the link promised. */
+const visit = ref(0)
+
 /**
  * The registry's icon names → the icon components (names, so panes.js stays
  * node-loadable — L3-18). A name missing here renders no glyph and no error,
  * so panes.test.js reads this map for every name the registry uses.
- *
- * The sector glyphs say what each list holds, not how it feels (ADR-0013's
- * rule): a virus for the Departamento de Epidemiología's outbreak alerts, a
- * pill for ANAMED's medicines — ADR-0013's own glyph for them — a pulse on a
- * clipboard for pharmacovigilance's watch over them, a lipstick for cosmetics
- * (ADR-0013's again), and the globe for the one publisher that is not Chile's.
  */
 const ICONS = {
 	home: markRaw(Home),
 	alert: markRaw(Alert),
-	virus: markRaw(Virus),
 	'chart-box': markRaw(ChartBox),
 	'chart-bell-curve': markRaw(ChartBellCurve),
 	'shield-account': markRaw(ShieldAccount),
-	pill: markRaw(Pill),
-	'clipboard-pulse': markRaw(ClipboardPulse),
-	lipstick: markRaw(Lipstick),
-	earth: markRaw(Earth),
 }
-
-// Declared above the derived lists — the consts below call it at module eval.
-const paneIcon = (id) => PANES.find((p) => p.id === id).icon
-
-const entry = (id) => ({ id, name: paneName(id), icon: ICONS[paneIcon(id)] })
-
-/*
- * Inicio first, then the MINSAL group, the ISP list and the OPS/OMS's — all
- * derived from the registry (L3-18), so the navigation and the pane count can
- * no longer disagree about what exists.
- *
- * ONE caption per group, and it groups by publisher (ADR-0008) — the rule's
- * whole story lives in src/panes.js's registry docblock and the caption
- * comments above. Names come from panes.js; no counters (a number that never
- * means "act on me" is decoration that trains people to ignore the one place
- * a real count will one day appear — each pane states its own count where the
- * number can change).
- */
-const top = PANES.filter((p) => p.group === 'top').map((p) => entry(p.id))
-const minsal = PANES.filter((p) => p.group === 'minsal').map((p) => entry(p.id))
-const isp = PANES.filter((p) => p.group === 'isp').map((p) => entry(p.id))
-const ops = PANES.filter((p) => p.group === 'ops').map((p) => entry(p.id))
 
 /*
  * The panes the content area renders, in registry order: the registry cannot
  * hold `.vue` imports and stay node-loadable, so the component map lives here
  * and the panes div walks this list through per-pane boundaries (L3-21).
- * Every alert sector (a registry entry with a `source`) is the one AlertsPane,
- * so the map names only the panes that are a component of their own.
  */
 const COMPONENTS = {
 	inicio: markRaw(InicioPane),
+	alertas: markRaw(AlertsPane),
 	informe: markRaw(ReportPane),
 	tablero: markRaw(TableroPane),
 	epivigila: markRaw(EpivigilaPane),
 }
 
-const SECTOR = markRaw(AlertsPane)
-
-const paneComponents = PANES.map((p) => ({
-	id: p.id,
-	sector: p.source !== undefined,
-	component: p.source !== undefined ? SECTOR : COMPONENTS[p.id],
-}))
+const paneComponents = PANES.map(({ id }) => ({ id, component: COMPONENTS[id] }))
 
 /**
- * Opening a pane by name always shows that pane WHOLE.
+ * Open a pane by name, and Alertas on one institution when a link names it.
  *
- * The ispFamily-clearing guard this carried died with the only pane that held
- * navigation-owned filter state. Every pane is whole by construction now, so
- * the handler is a plain assignment — and the property it guarded needs no
- * guard: there is nothing left to clear.
- *
- * @param pane
+ * @param {string} pane - the pane's registry id
+ * @param {string|null} group - the institution's key in FUENTES, or none for all
  */
-function open(pane) {
+function open(pane, group = null) {
+	if (pane === 'alertas') {
+		institution.value = group
+		visit.value++
+	}
 	current.value = pane
 }
 </script>
@@ -322,12 +207,6 @@ function open(pane) {
 	max-width: none;
 	padding-bottom: calc(var(--default-grid-baseline) * 6);
 }
-
-/*
- * (.epi-nav-noicon is deleted with the family rows it aligned: the empty box
- * existed so `otros` — the one family with no glyph (ADR-0013) — would not
- * pull its label left against the four rows above it. No rows, no box.)
- */
 
 .epi-nav-footer {
 	padding: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 4);

@@ -13,7 +13,7 @@ import { t } from '@nextcloud/l10n'
  * sentence to stop being true — it never was — and it is the one line a reader would
  * consult before adding the jsdom dependency both of those files exist to refuse.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toValue, watch } from 'vue'
 import { fold, monthOptions, yearOptions } from './pure.js'
 
 /**
@@ -33,7 +33,7 @@ import { fold, monthOptions, yearOptions } from './pure.js'
  * give this an interface as complex as its body — the rule the ISP pane's family
  * and category filters followed until the fuente retired (ADR-0016).
  *
- * @param {Array} items - the fuente's items, loaded once and never mutated
+ * @param {Array|import('vue').Ref<Array>} items - the list to narrow; a ref when it can change
  * @param {object} accessors - `yearOf`, `monthOf` and `textOf`, each taking one item
  * @param accessors.yearOf
  * @param accessors.monthOf
@@ -45,30 +45,33 @@ export function useFilters(items, { yearOf, monthOf, textOf }) {
 	const year = ref(null)
 	const month = ref(null)
 
-	const years = yearOptions(items, yearOf)
-	const months = computed(() => monthOptions(items, yearOf, monthOf, year.value))
+	const years = computed(() => yearOptions(toValue(items), yearOf))
+	const months = computed(() => monthOptions(toValue(items), yearOf, monthOf, year.value))
 
 	// Changing the year can strand a month that year does not have, which would show zero
 	// results and read as a fault in the data rather than in the filter pair.
-	watch(year, () => {
+	watch([year, years], () => {
+		if (year.value && !years.value.some((y) => y.id === year.value)) {
+			year.value = null
+		}
 		if (month.value && !months.value.some((m) => m.id === month.value)) {
 			month.value = null
 		}
 	})
 
-	// Folded and extracted once, not per keystroke: accessors evaluate at setup to avoid per-item calls during filtering.
-	const folded = items.map((i) => ({
+	// Folded and extracted once per list, not per keystroke.
+	const folded = computed(() => toValue(items).map((i) => ({
 		...i,
 		_fold: fold(textOf(i)),
 		_year: yearOf(i),
 		_month: monthOf(i),
-	}))
+	})))
 
 	const matches = computed(() => {
 		const needle = fold(query.value.trim())
 
 		// Short-circuit using fast primitive equality (year, month) before executing string substring search (_fold)
-		return folded.filter((i) => (!year.value || i._year === year.value)
+		return folded.value.filter((i) => (!year.value || i._year === year.value)
 			&& (!month.value || i._month === month.value)
 			&& (!needle || i._fold.includes(needle)))
 	})

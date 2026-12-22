@@ -9,8 +9,8 @@
  * costs milliseconds.
  */
 import { describe, expect, it } from 'vitest'
-import { PANES } from '../../src/panes.js'
-import { countText, degradedText, emptyText, fecha, FUENTES, mes, monthOptions, tally, tipoOptions, yearOptions } from '../../src/pure.js'
+import { SECTORS } from '../../src/panes.js'
+import { byMonth, countText, degradedText, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
 import * as stateExports from '../../src/state.js'
 import { reports, source } from '../../src/state.js'
 
@@ -150,35 +150,71 @@ describe('degradedText / emptyText', () => {
 	})
 })
 
-describe('FUENTES.count', () => {
-	// The toolbar's count, in each publisher's noun: MINSAL's lists are in force,
-	// the ISP's are alertas, and the OPS/OMS list is more than alertas.
-	it('counts in each publisher\'s own noun, singular and plural', () => {
-		expect(FUENTES.minsal.count(13)).toBe('13 alertas vigentes')
-		expect(FUENTES.minsal.count(1)).toBe('1 alerta vigente')
-		expect(FUENTES.isp.count(10)).toBe('10 alertas')
-		expect(FUENTES.ops.count(54)).toBe('54 publicaciones')
-		expect(FUENTES.ops.count(1)).toBe('1 publicación')
-	})
-})
-
 describe('countText', () => {
-	// The toolbar's count. A fuente nobody could read that holds nothing has none:
-	// "0 alertas vigentes" beside the warning is the publisher-said-zero claim L3-14
-	// refuses — the state epi_alerts is in while epi.minsal.cl refuses this server.
-	it('counts nothing for a fuente nobody could read that holds nothing', () => {
-		expect(countText(FUENTES.minsal, { items: [], degraded: true }, 0)).toBe('')
+	const unreadFeed = { items: [], degraded: true }
+
+	// "0 alertas" beside the warning is the publisher-said-zero claim L3-14 refuses —
+	// the state epi_alerts is in while epi.minsal.cl refuses this server.
+	it('counts nothing when no list shown could be read and none holds anything', () => {
+		expect(countText([unreadFeed, unreadFeed], 0, 0)).toBe('')
 		// The missing-key path this suite runs on (state.js): degraded and empty.
-		expect(countText(FUENTES.minsal, source('epi_alerts'), 0)).toBe('')
+		expect(countText([source('epi_alerts')], 5, 0)).toBe('')
 	})
 
 	it('counts a last copy served degraded, and a real answer of zero', () => {
-		expect(countText(FUENTES.isp, { items: [{}, {}], degraded: true }, 2)).toBe('2 alertas')
-		expect(countText(FUENTES.minsal, { items: [], degraded: false }, 0)).toBe('0 alertas vigentes')
+		expect(countText([unreadFeed, { items: [{}, {}], degraded: true }], 2, 2)).toBe('2 alertas')
+		expect(countText([{ items: [], degraded: false }], 0, 0)).toBe('0 alertas')
 	})
 
 	it('counts what the filters let through against the total', () => {
-		expect(countText(FUENTES.ops, { items: [{}, {}, {}], degraded: false }, 1)).toBe('1 de 3 publicaciones')
+		expect(countText([{ items: [{}], degraded: false }], 3, 1)).toBe('1 de 3 alertas')
+		expect(countText([{ items: [{}], degraded: false }], 1, 1)).toBe('1 alerta')
+	})
+})
+
+describe('mergeSectors / byMonth', () => {
+	const alert = (url, day) => ({ url, title: url, year: day.slice(0, 4), month: day.slice(0, 7), ...(day.length > 7 && { date: day }) })
+	const sectors = [
+		{ group: 'minsal', feed: { items: [alert('oficio', '2026-11'), alert('viejo', '2026-06')] } },
+		{ group: 'isp', feed: { items: [alert('retiro', '2026-12-10'), alert('nota', '2026-11-30')] } },
+		{ group: 'isp', feed: { items: [alert('nota', '2026-11-30')] } },
+		{ group: 'ops', feed: { items: [alert('hantavirus', '2026-12-11')] } },
+	]
+
+	it('lists every publisher newest first, a document once', () => {
+		expect(mergeSectors(sectors).map((a) => [a.url, a.group])).toEqual([
+			['hantavirus', 'ops'],
+			['retiro', 'isp'],
+			['oficio', 'minsal'],
+			['nota', 'isp'],
+			['viejo', 'minsal'],
+		])
+	})
+
+	it('opens a month with the alert that carries no day, and invents none', () => {
+		const november = byMonth(mergeSectors(sectors))[1]
+		expect(november.label).toBe('noviembre de 2026')
+		expect(november.items.map((a) => a.date)).toEqual([undefined, '2026-11-30'])
+	})
+
+	it('cuts the list at each month, losing nothing', () => {
+		const months = byMonth(mergeSectors(sectors))
+		expect(months.map((m) => [m.id, m.items.length])).toEqual([['2026-12', 2], ['2026-11', 2], ['2026-06', 1]])
+	})
+})
+
+describe('unreachable', () => {
+	const at = (id, group, degraded) => ({ id, group, feed: { items: [], degraded } })
+
+	it('names an institution once, whatever number of its lists failed', () => {
+		expect(unreachable([at('isp_anamed', 'isp', true), at('isp_cosmetics', 'isp', true), at('paho_alerts', 'ops', false)]))
+			.toEqual([{ name: 'el ISP', url: SITIOS.isp_anamed }])
+	})
+
+	// Its page fails alone: "MINSAL" would doubt the alertas vigentes that did answer.
+	it('names the Departamento de Epidemiología apart from MINSAL', () => {
+		expect(unreachable([at('alerts', 'minsal', false), at('epi_alerts', 'minsal', true)]))
+			.toEqual([{ name: 'el Departamento de Epidemiología del MINSAL', url: SITIOS.epi_alerts }])
 	})
 })
 
@@ -220,8 +256,8 @@ describe('the state half (L3-17)', () => {
 
 	// source() is that rule for any id: every sector the registry names, and one it does not.
 	it('reads any id the page does not carry as degraded', () => {
-		for (const { id, source: key } of PANES.filter((p) => p.source)) {
-			expect(source(key), id).toEqual({ items: [], fetched_at: null, degraded: true })
+		for (const { id } of SECTORS) {
+			expect(source(id), id).toEqual({ items: [], fetched_at: null, degraded: true })
 		}
 		expect(source('no_such_id')).toEqual({ items: [], fetched_at: null, degraded: true })
 	})

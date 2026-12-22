@@ -5,6 +5,7 @@
  * tests/setup.js answers it. See vitest.config.js for why there is no jsdom.
  */
 import { describe, expect, it } from 'vitest'
+import { nextTick, ref } from 'vue'
 import { useFilters } from '../../src/filters.js'
 
 describe('useFilters', () => {
@@ -105,5 +106,18 @@ describe('useFilters — the token flow (L3-19)', () => {
 		const { clear, active } = useFilters(ITEMS, ACCESSORS)
 		expect(() => clear('family')).not.toThrow()
 		expect(active.value).toEqual([])
+	})
+
+	// Alertas' institution buttons swap the list under the filters: a year or month the
+	// new list lacks would read as "nothing matches".
+	it('follows a list that changes, dropping a year and month it no longer has', async () => {
+		const items = ref([{ title: 'a', year: '2025', month: '2025-03' }, { title: 'b', year: '2026', month: '2026-11' }])
+		const f = useFilters(items, { yearOf: (a) => a.year, monthOf: (a) => a.month, textOf: (a) => a.title })
+		f.year.value = '2025'
+		f.month.value = '2025-03'
+		items.value = items.value.slice(1)
+		await nextTick()
+		expect([f.year.value, f.month.value]).toEqual([null, null])
+		expect(f.matches.value.map((a) => a.title)).toEqual(['b'])
 	})
 })
