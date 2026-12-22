@@ -10,6 +10,9 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+- **Month names (#206):** the panes take a month's name from aps-common's `monthName`, in Spanish whatever the
+  reader's locale.
+
 ## [0.12.3] — 2026-12-22
 
 - **ISP connection (#140):** the four ISP fuentes read again: the app ships the GlobalSign R46 intermediate that

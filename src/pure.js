@@ -11,6 +11,7 @@
  * org, PHP and JS, corpus-checked.
  */
 import { getCanonicalLocale, n, t } from '@nextcloud/l10n'
+import { monthName as mes } from './aps/dates.js'
 import { fold } from './aps/filters.js'
 
 export { fold }
@@ -94,8 +95,6 @@ export const SITIOS = {
  */
 let cachedDateFormatterLocale
 let cachedDateFormatter
-let cachedMonthFormatterLocale
-let cachedMonthFormatter
 
 // Caches Intl.DateTimeFormat instances to avoid expensive repeated construction on every format call
 /**
@@ -112,18 +111,6 @@ function getDateFormatter(locale) {
 
 /**
  *
- * @param locale
- */
-function getMonthFormatter(locale) {
-	if (!cachedMonthFormatter || cachedMonthFormatterLocale !== locale) {
-		cachedMonthFormatterLocale = locale
-		cachedMonthFormatter = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
-	}
-	return cachedMonthFormatter
-}
-
-/**
- *
  * @param iso
  */
 export function fecha(iso) {
@@ -136,21 +123,11 @@ export function fecha(iso) {
  * A month, written the way a person reads one.
  *
  * MINSAL publishes no day: the month comes from the upload path, and it is the
- * UPLOAD month, not the oficio's (issue #1). So this formats a month
- * and never invents a day — the 1 below only exists because Intl needs a Date to
- * format, and the day is never rendered.
- *
- * `2026-07` reaching a clinician was the defect this replaces: that is a sort key.
- *
- * @param monthKey
+ * UPLOAD month, not the oficio's (issue #1). So this names a month and never
+ * invents a day. `2026-07` reaching a clinician was the defect this replaces:
+ * that is a sort key.
  */
-export function mes(monthKey) {
-	if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) {
-		return ''
-	}
-	const [year, month] = monthKey.split('-').map(Number)
-	return getMonthFormatter(getCanonicalLocale()).format(new Date(year, month - 1, 1))
-}
+export { mes }
 
 /**
  * The one sentence that tells a clinician the list may be incomplete.
