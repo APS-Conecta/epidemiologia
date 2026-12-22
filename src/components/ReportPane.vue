@@ -133,7 +133,7 @@ import { reports } from '../state.js'
 	min-width: 2.2em;
 }
 
-/* No text-transform. Intl writes "julio de 2026" and Spanish keeps months in
+/* No text-transform. mes() writes "julio de 2026" and Spanish keeps months in
    lower case (RAE); `capitalize` also hit the "de", giving "Julio De 2026". */
 .epi-week__when {
 	color: var(--color-text-maxcontrast);
