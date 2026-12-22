@@ -14,7 +14,6 @@
 		<FilterBar
 			:query="query"
 			:count="countLabel"
-			:fetchedAt="fetchedAt"
 			:active="activeFilters"
 			@update:query="query = $event"
 			@clear="clearFilter">
@@ -143,12 +142,6 @@ const ALL = 'all'
 const chosen = computed(() => sectors.filter((s) => !props.institution || s.group === props.institution))
 const items = computed(() => alerts.filter((a) => !props.institution || a.group === props.institution))
 const down = computed(() => unreachable(chosen.value))
-
-/** The oldest reading among the lists shown: the page is as fresh as its stalest part. */
-const fetchedAt = computed(() => {
-	const read = chosen.value.map((s) => s.feed.fetched_at).filter(Boolean)
-	return read.length ? Math.min(...read) : null
-})
 
 const { query, year, month, years, months, matches, active, clear } = useFilters(items, {
 	yearOf: (a) => a.year,

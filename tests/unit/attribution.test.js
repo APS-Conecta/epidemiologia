@@ -23,7 +23,7 @@ const SURFACES = [
 	'components/AlertsPane.vue',
 	'components/VigilanciaPane.vue',
 	'components/InicioPane.vue',
-	'components/EpivigilaPane.vue',
+	'components/MenuFoot.vue',
 ]
 
 describe('attribution', () => {

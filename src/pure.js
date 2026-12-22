@@ -229,6 +229,32 @@ export function openMonths(items) {
 }
 
 /**
+ * When each institution was last read: [{ name, degraded, fetchedAt }].
+ *
+ * The Departamento de Epidemiología has a line of its own, for unreachable()'s reason.
+ * An institution read from several lists is as fresh as its oldest one, and out of
+ * reach when any of them is. `fetchedAt` is null when one of its lists came from the
+ * table, which keeps no time of reading.
+ *
+ * @param {Array} sources - [{ id, group, feed }], every fuente the page carries
+ */
+export function lastReadings(sources) {
+	const lines = new Map()
+	for (const { id, group, feed } of sources) {
+		const name = id === 'epi_alerts' ? t('epidemiologia', 'Depto. de Epidemiología') : FUENTES[group].caption
+		const line = lines.get(name)
+		lines.set(name, {
+			name,
+			degraded: (line?.degraded ?? false) || feed.degraded,
+			// Math.min reads null as 0, so one list without a time leaves the line without one.
+			fetchedAt: Math.min(line ? line.fetchedAt : Infinity, feed.fetched_at) || null,
+		})
+	}
+
+	return [...lines.values()]
+}
+
+/**
  * An alert's date as the column beside it shows it: `{ day, month, year }`.
  *
  * No day where the publisher gives none, and the year only when it is not this one:

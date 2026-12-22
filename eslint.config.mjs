@@ -17,11 +17,4 @@ export default [
 			'no-console': 'off',
 		},
 	},
-	{
-		files: ['src/**/*.vue'],
-		rules: {
-			// Procedencia's one word names the fragment it renders: no HTML element can take that name.
-			'vue/multi-word-component-names': ['error', { ignores: ['Procedencia'] }],
-		},
-	},
 ]

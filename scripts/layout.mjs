@@ -626,6 +626,56 @@ async function followInicioLinks(page) {
 }
 
 /**
+ * Check 17, the menu's foot: EPIVIGILA one press away, and who was read, in words.
+ *
+ * Runs in the page. On a phone the menu is a closed drawer and only its words are read.
+ *
+ * @return {string[]} One complaint per rule broken.
+ */
+function INSPECT_FOOT() {
+	const wrong = []
+	const state = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))
+	const reading = (...ids) => {
+		const feeds = ids.map((id) => state[id] ?? { degraded: true })
+		if (feeds.some((feed) => feed.degraded)) {
+			return 'sin contacto'
+		}
+		return feeds.some((feed) => !feed.fetched_at) ? 'sin fecha' : 'a time'
+	}
+	const expected = {
+		MINSAL: reading('alerts'),
+		'Depto. de Epidemiología': reading('epi_alerts'),
+		ISP: reading('isp_anamed', 'isp_pharmacovigilance', 'isp_cosmetics', 'reports'),
+		'OPS/OMS': reading('paho_alerts'),
+	}
+	const foot = document.querySelector('.epi-foot')
+	const said = Object.fromEntries([...foot.querySelectorAll('.epi-foot__readings li')].map((li) => {
+		const time = li.querySelector('.nc-datetime')
+		return [li.firstElementChild.textContent.trim(), time?.textContent.trim() ? 'a time' : li.lastElementChild.textContent.trim()]
+	}))
+	if (JSON.stringify(said) !== JSON.stringify(expected)) {
+		wrong.push(`the readings say ${JSON.stringify(said)}, the page ${JSON.stringify(expected)}`)
+	}
+	if (!foot.querySelector('a[href="https://epivigila.minsal.cl/"]')) {
+		wrong.push('no way into EPIVIGILA')
+	}
+	const menu = foot.closest('.app-navigation__content')
+	const nav = menu.getBoundingClientRect()
+	const box = foot.getBoundingClientRect()
+	const entries = [...document.querySelectorAll('.app-navigation-entry')].at(-1).getBoundingClientRect()
+	const scrolls = getComputedStyle(menu).overflowY === 'auto' && innerHeight < 500
+	if ((box.bottom > nav.bottom + 1 && !scrolls) || box.top < entries.bottom - 1) {
+		wrong.push(`the foot runs from ${Math.round(box.top)} to ${Math.round(box.bottom)}, the entries end at ${Math.round(entries.bottom)} and the menu at ${Math.round(nav.bottom)}`)
+	}
+	for (const e of foot.querySelectorAll('*')) {
+		if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 1 && getComputedStyle(e).display !== 'inline') {
+			wrong.push(`"${e.textContent.trim().slice(0, 30)}" is wider than its box`)
+		}
+	}
+	return wrong
+}
+
+/**
  * Check 16, Vigilancia: every stored report within reach, the tablero in the height
  * left and still the same frame after a visit elsewhere.
  *
@@ -713,6 +763,11 @@ const STATES = {
 	'a newest title of 170 characters': (sources) => {
 		Object.assign(sources.isp_anamed.items[0] ?? {}, { title: 'AMPLIACIÓN Nº 1 DE ALERTA DE RETIRO DEL MERCADO '.repeat(4).slice(0, 170), date: '2099-12-31', month: '2099-12', year: '2099' })
 	},
+	'copies from the table, with no time of reading': (sources) => {
+		for (const source of Object.values(sources)) {
+			Object.assign(source, { fetched_at: null, degraded: false })
+		}
+	},
 	'an ISP with no reports': (sources) => {
 		sources.reports = { ...sources.reports, items: [], degraded: false }
 	},
@@ -724,6 +779,9 @@ const STATES = {
 		Object.assign(feed, { items: [], fetched_at: null, degraded: true })
 	}),
 }
+
+/** What the browser complained of since the last page load. */
+const troubles = []
 
 /**
  * Load the app with its sources changed, as if the server had sent them so.
@@ -749,18 +807,37 @@ async function loadWith(page, change) {
 }
 
 /**
+ * Loads the app and waits for its screens.
+ *
+ * Chromium drops what it is loading when the machine's network changes, as it does
+ * whenever a container starts beside this one. That load is made again; any other that
+ * brings no screens ends the run and says why.
+ *
  * @param {import('playwright').Page} page - The page under test.
+ * @param {number} tries - Loads left.
  */
-async function openApp(page) {
+async function openApp(page, tries = 3) {
+	troubles.length = 0
 	await page.goto(`${baseUrl}/apps/epidemiologia/`, { waitUntil: 'load' })
+	const dropped = () => tries > 1 && troubles.some((trouble) => trouble.includes('ERR_NETWORK_CHANGED'))
+	if (dropped()) {
+		return openApp(page, tries - 1)
+	}
 	// The panes are rendered by Vue after load, so wait for the thing itself
 	// rather than for a duration. The count is the registry's ids (src/panes.js):
 	// no independent literal to disagree with it (L3-18).
-	await page.waitForFunction(
-		(count) => document.querySelectorAll('.epi > section').length === count,
-		PANE_IDS.length,
-		{ timeout: 20000 },
-	)
+	try {
+		await page.waitForFunction(
+			(count) => document.querySelectorAll('.epi > section').length === count,
+			PANE_IDS.length,
+			{ timeout: 20000 },
+		)
+	} catch (error) {
+		if (dropped()) {
+			return openApp(page, tries - 1)
+		}
+		throw new Error(`the app never mounted at ${page.url()}:\n${troubles.join('\n') || 'the browser reported nothing'}`, { cause: error })
+	}
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 }
 
@@ -775,6 +852,9 @@ const context = await browser.newContext({
 	},
 })
 const page = await context.newPage()
+page.on('pageerror', (error) => troubles.push(`error: ${error.stack}`))
+page.on('requestfailed', (request) => troubles.push(`failed: ${request.url()} ${request.failure()?.errorText}`))
+page.on('response', (response) => response.status() >= 400 && troubles.push(`${response.status()}: ${response.url()}`))
 // The tablero is Power BI's and takes 15–20 s to paint: the frame is checked, not its content.
 await page.route('https://app.powerbi.com/**', (route) => route.abort())
 
@@ -792,11 +872,22 @@ for (const { w, h } of VIEWPORTS) {
 		await loadWith(page, change)
 		// A phone shows the longest title whole rather than none, and scrolls for it.
 		const mayScroll = small || (w < 768 && state.startsWith('a newest title'))
-		const wrong = await page.evaluate(INSPECT_INICIO, { mayScroll })
+		const wrong = [...await page.evaluate(INSPECT_INICIO, { mayScroll }), ...await page.evaluate(INSPECT_FOOT)]
 		if (wrong.length > 0) {
 			fail(`Inicio — ${state}`, wrong)
 		} else {
-			pass(`${'Inicio'.padEnd(26)} ${state}: whole entries, one notice at most${mayScroll ? '' : ', no scroll'}`)
+			pass(`${'Inicio'.padEnd(26)} ${state}: whole entries, one notice at most, the readings in the menu${mayScroll ? '' : ', no scroll'}`)
+		}
+	}
+	if (h === VIEWPORTS[0].h) {
+		// A phone on its side, too low for the menu: it scrolls and covers no entry.
+		await page.setViewportSize({ width: 844, height: 390 })
+		const wrong = await page.evaluate(INSPECT_FOOT)
+		await page.setViewportSize({ width: w, height: h })
+		if (wrong.length > 0) {
+			fail('Menu — a phone on its side', wrong)
+		} else {
+			pass(`${'Menu'.padEnd(26)} a phone on its side: every entry and the whole foot within reach`)
 		}
 	}
 	for (const state of ['the ISP down', 'an ISP with no reports', 'nine reports', 'nothing ever read', 'as read']) {

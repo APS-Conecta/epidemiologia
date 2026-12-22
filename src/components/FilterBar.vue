@@ -10,8 +10,7 @@
 	cannot drift apart again — which is exactly what happened to the two panes'
 	titles, their degraded notices and their filters when each was written separately.
 
-	The provenance line it replaces is not lost: the navigation footer already
-	carried the same sentence, so every screen was printing it twice.
+	It carries no provenance line: the menu's foot says when each institution was read.
 -->
 <template>
 	<div class="epi-bar">
@@ -36,7 +35,6 @@
 			     even that the result count fell to zero. -->
 			<p class="epi-bar__count" role="status" aria-live="polite">
 				{{ count }}
-				<Procedencia v-if="fetchedAt" :fetchedAt="fetchedAt" />
 			</p>
 		</div>
 
@@ -72,13 +70,11 @@ import { t } from '@nextcloud/l10n'
 import NcChip from '@nextcloud/vue/components/NcChip'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
-import Procedencia from './Procedencia.vue'
 
 defineProps({
 	query: { type: String, default: '' },
 	/** Already-pluralised, because only the pane knows what it is counting. */
 	count: { type: String, required: true },
-	fetchedAt: { type: Number, default: null },
 	/**
 	 * What is currently narrowing the list: `[{ id, label }]`, already worded by the
 	 * pane. The bar renders and dismisses them; it does not know what a family or a

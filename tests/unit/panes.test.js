@@ -21,8 +21,8 @@ describe('paneName (L3-19)', () => {
 })
 
 describe('the registry (L3-18)', () => {
-	it('holds four panes in navigation order, each with an icon', () => {
-		expect(PANE_IDS).toEqual(['inicio', 'alertas', 'vigilancia', 'epivigila'])
+	it('holds three panes in navigation order, each with an icon', () => {
+		expect(PANE_IDS).toEqual(['inicio', 'alertas', 'vigilancia'])
 		for (const pane of PANES) {
 			expect(typeof pane.icon).toBe('string')
 		}

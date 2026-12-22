@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SECTORS } from '../../src/panes.js'
-import { countText, dateParts, degradedText, describeAlert, emptyText, fecha, FUENTES, mergeSectors, mes, monthOptions, openMonths, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
+import { countText, dateParts, degradedText, describeAlert, emptyText, fecha, FUENTES, lastReadings, mergeSectors, mes, monthOptions, openMonths, SITIOS, tally, tipoOptions, unreachable, yearOptions } from '../../src/pure.js'
 import * as stateExports from '../../src/state.js'
 import { reports, source } from '../../src/state.js'
 
@@ -205,6 +205,31 @@ describe('mergeSectors / openMonths', () => {
 			['nota', '', '2026-11-30'],
 			['viejo', 'junio de 2026', undefined],
 		])
+	})
+})
+
+describe('lastReadings', () => {
+	const read = (id, group, fetchedAt, degraded = false) => ({ id, group, feed: { items: [], fetched_at: fetchedAt, degraded } })
+
+	it('says one line per institution, the ISP as old as its oldest list', () => {
+		expect(lastReadings([read('alerts', 'minsal', 50), read('epi_alerts', 'minsal', null, true), read('isp_anamed', 'isp', 40), read('paho_alerts', 'ops', 60), read('reports', 'isp', 30)])).toEqual([
+			{ name: 'MINSAL', degraded: false, fetchedAt: 50 },
+			{ name: 'Depto. de Epidemiología', degraded: true, fetchedAt: null },
+			{ name: 'ISP', degraded: false, fetchedAt: 30 },
+			{ name: 'OPS/OMS', degraded: false, fetchedAt: 60 },
+		])
+	})
+
+	it('gives no time when one of the lists has none, whichever comes first', () => {
+		for (const times of [[null, 40], [40, null]]) {
+			expect(lastReadings(times.map((at, i) => read(`isp_${i}`, 'isp', at)))[0].fetchedAt).toBeNull()
+		}
+	})
+
+	it('puts an institution out of reach when any of its lists is, whichever comes first', () => {
+		for (const failed of [0, 1]) {
+			expect(lastReadings([0, 1].map((i) => read(`isp_${i}`, 'isp', 10, i === failed)))[0].degraded).toBe(true)
+		}
 	})
 })
 
