@@ -10,6 +10,8 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+## [0.12.3] — 2026-12-22
+
 - **ISP connection (#140):** the four ISP fuentes read again: the app ships the GlobalSign R46 intermediate that
   the ISP's certificate chains to since 2026-11-12, in place of the R6 one.
 
