@@ -10,6 +10,8 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+## [0.13.1] — 2026-12-22
+
 - **Inicio on a phone (#222):** with a notice shown it no longer scrolls by a few pixels inside the frame the suite draws.
 
 ## [0.13.0] — 2026-12-22
