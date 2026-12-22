@@ -10,8 +10,10 @@ Información epidemiológica que publican el MINSAL, el ISP y la OPS/OMS — app
 
 ## Qué hace
 
-- Reúne seis sectores filtrables por texto, año y mes: Alertas vigentes y Departamento de Epidemiología, con las alertas vigentes del MINSAL; Medicamentos (ANAMED), Farmacovigilancia y Vigilancia de cosméticos, con las alertas del ISP; y Alertas y actualizaciones, de la OPS/OMS.
-- Muestra el informe de Circulación de Virus Respiratorios del ISP por semana epidemiológica, incrusta el Tablero ETI e IRAG del MINSAL y enlaza EPIVIGILA sin incrustarlo.
+- **Inicio** muestra lo más nuevo: la última alerta vigente del MINSAL, lo último del ISP y de la OPS/OMS por fecha, y los informes de Circulación de Virus Respiratorios más recientes.
+- **Alertas** reúne en una lista las del MINSAL, del ISP (medicamentos, farmacovigilancia y cosméticos) y de la OPS/OMS, de la más nueva a la más antigua, con filtros por institución, texto, año, mes y tipo.
+- **Vigilancia** ofrece los informes del ISP por semana epidemiológica e incrusta el Tablero ETI e IRAG del MINSAL.
+- El pie del menú abre EPIVIGILA, sin incrustarlo, y dice cuándo se leyó cada institución o si está sin contacto.
 - Sus dos tablas guardan solo metadatos que publican sus fuentes, y su almacenamiento propio, el PDF de los informes de Circulación de Virus Respiratorios que descarga; no toca datos de pacientes.
 - Un sondeo diario notifica a los grupos de `notify_groups` (por omisión, `admin`) cuando una fuente lleva 2, 7 o 30 días seguidos sin poder leerse.
 - Ofrece a otras aplicaciones una ruta OCS de solo lectura, `GET /ocs/v2.php/apps/epidemiologia/api/v1/sources`, cuyo contrato es `openapi.json`.

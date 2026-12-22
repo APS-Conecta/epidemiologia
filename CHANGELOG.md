@@ -20,6 +20,8 @@ made belongs in the commit, the issue, or a comment beside the code.
   ISP and the OPS/OMS by date, and the last weekly reports. One notice names whoever could not be reached.
 - **Vigilancia (#220):** the weekly reports and the Tablero ETI e IRAG share one screen; the Tablero takes the height
   left, and older weeks are in «Más semanas».
+- **Menu (#221):** three entries, then a card that opens EPIVIGILA and «Última lectura», which says when each
+  institution was read or «sin contacto».
 
 ## [0.12.4] — 2026-12-22
 

@@ -27,6 +27,8 @@ its categories was read twice: the test instance held 133 alerts for 123 documen
 - **On a computer the list fills the window and turns pages; nothing scrolls.** An earlier Inicio held to the window
   squeezed its cards until their text overlapped (#20). Here rows are left out for the next page, never squeezed, and a
   window too low for the longest title scrolls. At 1024 px or less it is one list that scrolls.
+- **The menu is three screens, and its foot is on all of them:** EPIVIGILA, which is a door and not a page, and when
+  each institution was last read. An institution read from several lists is «sin contacto» when any of them is.
 
 ## Consequences
 

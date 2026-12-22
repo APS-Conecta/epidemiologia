@@ -15,7 +15,6 @@ export const PANES = [
 	{ id: 'inicio', icon: 'home' },
 	{ id: 'alertas', icon: 'alert' },
 	{ id: 'vigilancia', icon: 'chart-bell-curve' },
-	{ id: 'epivigila', icon: 'shield-account' },
 ]
 
 /**
@@ -36,7 +35,6 @@ const PANE_NAMES = {
 	inicio: () => t('epidemiologia', 'Inicio'),
 	alertas: () => t('epidemiologia', 'Alertas'),
 	vigilancia: () => t('epidemiologia', 'Vigilancia'),
-	epivigila: () => t('epidemiologia', 'EPIVIGILA'),
 }
 
 /**

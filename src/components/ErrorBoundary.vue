@@ -5,7 +5,7 @@
 	first paint, so one boundary around the content area made every pane's
 	fault the whole app's — an error while drawing the informe took Alertas
 	vigentes down with it, before a reader had chosen anything. Per-pane
-	boundaries keep four panes alive through the fifth's fault, and each one
+	boundaries keep the other panes alive through one's fault, and each one
 	names nothing it does not own.
 
 	It does NOT stop propagation. `onErrorCaptured` returning `false` would keep the

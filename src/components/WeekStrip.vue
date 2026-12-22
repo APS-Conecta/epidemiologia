@@ -1,4 +1,8 @@
 <!--
+	SPDX-FileCopyrightText: 2026 APS Conecta
+	SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<!--
 	The latest weekly reports in a row, each opening its PDF. The slot takes what a
 	screen puts after them.
 -->

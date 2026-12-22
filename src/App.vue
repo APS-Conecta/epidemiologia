@@ -5,7 +5,7 @@
 			("Archivos"). Measured on the instance in #26: ours was null, which is
 			the one unambiguous defect that ticket found.
 		-->
-		<NcAppNavigation :aria-label="t('epidemiologia', 'Epidemiología')">
+		<NcAppNavigation class="epi-nav" :aria-label="t('epidemiologia', 'Epidemiología')">
 			<!-- `#list`: one flat list and no captions. The panes are screens, and
 			     whose an alert is, each entry says itself (ADR-0019). -->
 			<template #list>
@@ -21,29 +21,8 @@
 				</NcAppNavigationItem>
 			</template>
 
-			<!--
-				The footer is what gives the column a bottom. #26 measured four items
-				totalling 164px floating in a 562px column, against Files anchoring its
-				own with a search field above and settings below — that emptiness, not
-				the slot, is what read as "not a Nextcloud app". It carries the source
-				attribution for EVERY publisher we read.
-
-				It named only MINSAL until 2026-08-03, while half the app was the ISP's,
-				and cited ADR-0004 for the obligation — an ADR about the DEIS REM
-				extracts, which this app never fetches. It credits the three
-				institutions whose pages the fuentes read: two of MINSAL's, the ISP's
-				and the OPS/OMS's (src/pure.js's SITIOS lists each page a reader is
-				sent to). The credit is owed whatever the licence: every screen here
-				is built out of their work.
-
-				The credit, and not a link beside it: every pane already links to the
-				source it came from, on the row that came from it. A second, permanent
-				link to the site as a whole is the same fact a fifth time.
-			-->
 			<template #footer>
-				<footer class="epi-nav-footer">
-					{{ t('epidemiologia', 'Fuentes: MINSAL, Instituto de Salud Pública y OPS/OMS') }}
-				</footer>
+				<MenuFoot />
 			</template>
 		</NcAppNavigation>
 
@@ -99,11 +78,10 @@ import NcContent from '@nextcloud/vue/components/NcContent'
 import Alert from 'vue-material-design-icons/Alert.vue'
 import ChartBellCurve from 'vue-material-design-icons/ChartBellCurve.vue'
 import Home from 'vue-material-design-icons/Home.vue'
-import ShieldAccount from 'vue-material-design-icons/ShieldAccount.vue'
 import AlertsPane from './components/AlertsPane.vue'
-import EpivigilaPane from './components/EpivigilaPane.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import InicioPane from './components/InicioPane.vue'
+import MenuFoot from './components/MenuFoot.vue'
 import VigilanciaPane from './components/VigilanciaPane.vue'
 import { paneName, PANES } from './panes.js'
 
@@ -132,7 +110,6 @@ const ICONS = {
 	home: markRaw(Home),
 	alert: markRaw(Alert),
 	'chart-bell-curve': markRaw(ChartBellCurve),
-	'shield-account': markRaw(ShieldAccount),
 }
 
 /*
@@ -144,7 +121,6 @@ const COMPONENTS = {
 	inicio: markRaw(InicioPane),
 	alertas: markRaw(AlertsPane),
 	vigilancia: markRaw(VigilanciaPane),
-	epivigila: markRaw(EpivigilaPane),
 }
 
 const paneComponents = PANES.map(({ id }) => ({ id, component: COMPONENTS[id] }))
@@ -225,10 +201,14 @@ function open(pane, group = null) {
 	}
 }
 
-.epi-nav-footer {
-	padding: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 4);
-	border-top: 1px solid var(--color-border);
-	color: var(--color-text-maxcontrast);
-	font-size: var(--font-size-small);
+/* A window too low for the entries and the foot scrolls the menu whole: the library
+   shrinks the entries alone, down to nothing. */
+.epi-nav :deep(.app-navigation__content) {
+	overflow-y: auto;
+}
+
+.epi-nav :deep(.app-navigation__content > .app-navigation__list) {
+	flex: 1 0 auto;
+	height: auto;
 }
 </style>

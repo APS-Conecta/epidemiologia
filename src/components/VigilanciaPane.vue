@@ -1,4 +1,8 @@
 <!--
+	SPDX-FileCopyrightText: 2026 APS Conecta
+	SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<!--
 	Respiratory viruses in one window: the ISP's weekly reports in a row, and MINSAL's
 	tablero in all the height left (#220).
 -->

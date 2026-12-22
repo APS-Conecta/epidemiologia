@@ -1,11 +1,7 @@
 <!--
 	The pane's title, and nothing else.
 
-	It used to carry a provenance line too — "Fuente: Departamento de Epidemiología,
-	MINSAL · actualizado hace 3 minutos" — under every heading on every pane. The
-	navigation footer already says who publishes this, so that sentence was on
-	screen twice; and the freshness half now lives in the toolbar, beside the count,
-	where it sits on one row instead of taking its own.
+	Whose the documents are and when they were read is in the menu's foot (MenuFoot).
 
 	It is MOBILE-ONLY, for every pane, and that rule lives here rather than in each
 	pane's stylesheet — it was in three of them and drifting. Above the breakpoint
