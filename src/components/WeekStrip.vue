@@ -7,7 +7,7 @@
 		<h2 class="epi-weeks__title">
 			{{ t('epidemiologia', 'Virus respiratorios') }}
 		</h2>
-		<ul v-if="reports.items.length" class="epi-weeks__list">
+		<ul v-if="reports.items.length" class="epi-weeks__list" :class="{ 'epi-weeks__list--brief': brief }">
 			<li v-for="report in reports.items.slice(0, LATEST_WEEKS)" :key="report.url">
 				<!-- The number needs the word: "49" alone reads as a day. The report's own
 				     title is added as hidden text, never as an aria-label, which would
@@ -34,6 +34,11 @@
 import { t } from '@nextcloud/l10n'
 import { LATEST_WEEKS } from '../pure.js'
 import { reports } from '../state.js'
+
+defineProps({
+	/** Three weeks on a phone, where the screen offers all of them elsewhere. */
+	brief: { type: Boolean, default: false },
+})
 </script>
 
 <style scoped>
@@ -58,6 +63,7 @@ import { reports } from '../state.js'
 	flex: 1 1 280px;
 	min-width: 0;
 	display: flex;
+	flex-wrap: wrap;
 	gap: calc(var(--default-grid-baseline) * 2);
 	margin: 0;
 	padding: 0;
@@ -65,7 +71,7 @@ import { reports } from '../state.js'
 }
 
 .epi-weeks__list li {
-	flex: 1 1 0;
+	flex: 1 1 calc(var(--default-grid-baseline) * 19);
 	min-width: 0;
 }
 
@@ -84,6 +90,11 @@ import { reports } from '../state.js'
 	text-decoration: none;
 }
 
+/* One row, whatever its width: here the height belongs to the alerts. */
+.epi-weeks__list--brief {
+	flex-wrap: nowrap;
+}
+
 /* The current week is the first one; the tint only repeats it. */
 .epi-weeks__list li:first-child .epi-week {
 	background: var(--color-primary-element-light);
@@ -100,9 +111,9 @@ import { reports } from '../state.js'
 	font-variant-numeric: tabular-nums;
 }
 
-/* Three weeks are what a phone's width holds; the rest are on their own screen. */
+/* Three weeks are what a phone's width holds in one row. */
 @media (max-width: 1024px) {
-	.epi-weeks__list li:nth-child(n + 4) {
+	.epi-weeks__list--brief li:nth-child(n + 4) {
 		display: none;
 	}
 }

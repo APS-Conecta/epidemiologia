@@ -50,7 +50,7 @@
 		<NcAppContent :pageHeading="t('epidemiologia', 'Epidemiología')">
 			<div class="epi">
 				<!--
-					v-show, never v-if — the tablero pane holds an iframe whose Power BI
+					v-show, never v-if — Vigilancia holds an iframe whose Power BI
 					report takes 15–20 s to paint; unmounting it on every tab switch would
 					re-pay that each time.
 
@@ -80,7 +80,7 @@
 						v-show="current === pane.id"
 						:key="pane.id === 'alertas' ? visit : undefined"
 						:institution="pane.id === 'alertas' ? institution : undefined"
-						:mounted="pane.id === 'tablero' ? tableroSeen : undefined"
+						:mounted="pane.id === 'vigilancia' ? tableroSeen : undefined"
 						@update:institution="institution = $event"
 						@open="open" />
 				</ErrorBoundary>
@@ -98,15 +98,13 @@ import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import Alert from 'vue-material-design-icons/Alert.vue'
 import ChartBellCurve from 'vue-material-design-icons/ChartBellCurve.vue'
-import ChartBox from 'vue-material-design-icons/ChartBox.vue'
 import Home from 'vue-material-design-icons/Home.vue'
 import ShieldAccount from 'vue-material-design-icons/ShieldAccount.vue'
 import AlertsPane from './components/AlertsPane.vue'
 import EpivigilaPane from './components/EpivigilaPane.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import InicioPane from './components/InicioPane.vue'
-import ReportPane from './components/ReportPane.vue'
-import TableroPane from './components/TableroPane.vue'
+import VigilanciaPane from './components/VigilanciaPane.vue'
 import { paneName, PANES } from './panes.js'
 
 const current = ref('inicio')
@@ -114,7 +112,7 @@ const current = ref('inicio')
 // Latches on first open and never resets, so the iframe mounts exactly once.
 const tableroSeen = ref(false)
 watch(current, (pane) => {
-	if (pane === 'tablero') {
+	if (pane === 'vigilancia') {
 		tableroSeen.value = true
 	}
 })
@@ -133,7 +131,6 @@ const visit = ref(0)
 const ICONS = {
 	home: markRaw(Home),
 	alert: markRaw(Alert),
-	'chart-box': markRaw(ChartBox),
 	'chart-bell-curve': markRaw(ChartBellCurve),
 	'shield-account': markRaw(ShieldAccount),
 }
@@ -146,8 +143,7 @@ const ICONS = {
 const COMPONENTS = {
 	inicio: markRaw(InicioPane),
 	alertas: markRaw(AlertsPane),
-	informe: markRaw(ReportPane),
-	tablero: markRaw(TableroPane),
+	vigilancia: markRaw(VigilanciaPane),
 	epivigila: markRaw(EpivigilaPane),
 }
 
@@ -199,8 +195,8 @@ function open(pane, group = null) {
 }
 
 /* A pane that fills the window is as tall as the content area and scrolls nothing,
-   until the window is too low for its lists' own minimum (ADR-0019). Inicio does so
-   at every width; the others only where there is room for columns. */
+   until the window is too low for its lists' own minimum (ADR-0019). Alertas does
+   so only where there is room for its columns; the others, at every width. */
 .epi:has(> .epi-fill--always:not([style*="display: none"])) {
 	box-sizing: border-box;
 	height: 100%;

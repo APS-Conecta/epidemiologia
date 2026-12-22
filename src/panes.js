@@ -14,8 +14,7 @@ import { t } from '@nextcloud/l10n'
 export const PANES = [
 	{ id: 'inicio', icon: 'home' },
 	{ id: 'alertas', icon: 'alert' },
-	{ id: 'informe', icon: 'chart-bell-curve' },
-	{ id: 'tablero', icon: 'chart-box' },
+	{ id: 'vigilancia', icon: 'chart-bell-curve' },
 	{ id: 'epivigila', icon: 'shield-account' },
 ]
 
@@ -36,8 +35,7 @@ export const SECTORS = [
 const PANE_NAMES = {
 	inicio: () => t('epidemiologia', 'Inicio'),
 	alertas: () => t('epidemiologia', 'Alertas'),
-	informe: () => t('epidemiologia', 'Circulación de Virus Respiratorios'),
-	tablero: () => t('epidemiologia', 'Tablero ETI e IRAG'),
+	vigilancia: () => t('epidemiologia', 'Vigilancia'),
 	epivigila: () => t('epidemiologia', 'EPIVIGILA'),
 }
 

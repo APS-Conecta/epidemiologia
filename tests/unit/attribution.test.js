@@ -21,7 +21,7 @@ const src = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url)
 const SURFACES = [
 	'App.vue',
 	'components/AlertsPane.vue',
-	'components/ReportPane.vue',
+	'components/VigilanciaPane.vue',
 	'components/InicioPane.vue',
 	'components/EpivigilaPane.vue',
 ]
@@ -41,7 +41,7 @@ describe('attribution', () => {
 		// The two panes that send a reader somewhere name no host at all, not even in prose.
 		for (const { host } of Object.values(SITIOS).map((address) => new URL(address))) {
 			expect(src('components/AlertsPane.vue')).not.toContain(host)
-			expect(src('components/ReportPane.vue')).not.toContain(host)
+			expect(src('components/VigilanciaPane.vue')).not.toContain(host)
 		}
 	})
 
@@ -49,7 +49,7 @@ describe('attribution', () => {
 		// "el ISP", with the article: the constants document that the article
 		// differs between "MINSAL" and "el ISP" (L3-20 — FUENTES, in
 		// src/pure.js), and every pane carries the constant, never a literal.
-		expect(src('components/ReportPane.vue')).toContain(':sources="[{ name: FUENTES.isp.name, url: SITIOS.reports, kept: reports.items.length > 0 }]"')
+		expect(src('components/VigilanciaPane.vue')).toContain(':sources="[{ name: FUENTES.isp.name, url: SITIOS.reports, kept: reports.items.length > 0 }]"')
 
 		// Every sector has a publisher to name and a page to send its reader to.
 		for (const { id, group } of SECTORS) {

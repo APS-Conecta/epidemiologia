@@ -13,7 +13,7 @@ _Avoid_: feed, canal, origen — and **institución as a synonym for fuente**. N
 correct; a result that does not say which one it came from is the defect this distinction prevents.
 
 **Sector** — an alert fuente as a reader meets it: its part of the one list that
-Alertas and Inicio read, held by `src/panes.js`. Six, one per alert fuente. The informe has a pane but is not a
+Alertas and Inicio read, held by `src/panes.js`. Six, one per alert fuente. The informe is not a
 sector: it is a series of informes, not a list of alertas.
 _Avoid_: **sector as a synonym for fuente** — the fuente is what is fetched, the sector is where it is
 read, and the two are counted differently
@@ -48,9 +48,9 @@ circulation of respiratory viruses, published as a PDF and identified by its sem
 The app keeps one copy of each document — downloaded once, hashed, served from the instance — and a
 revision replaces the copy rather than re-presenting it as new; the publisher's address stays on the
 row as provenance.
-One name, the publisher's own: it is what the pane is called (`src/panes.js`) and what the app calls
-the fuente mid-sentence and in a search result (`Sources::name`, `Sources::kind`). *ETI/IRAG* is the
-**previous publisher's** framing for a document this app no longer reads — MINSAL's own informes were
+One name, the publisher's own: it is what the app calls the fuente mid-sentence and in a search
+result (`Sources::name`, `Sources::kind`); its row of weeks is headed by the subject alone, *Virus
+respiratorios*. *ETI/IRAG* is the **previous publisher's** framing for a document this app no longer reads — MINSAL's own informes were
 not moved anywhere when this fuente changed publisher and have no reachable home
 ([ADR-0014](docs/adr/0014-the-fuentes-follow-their-publishers.md)) — so the acronym is kept here to
 stay findable, not as a second live name. It is not the **tablero**, which is MINSAL's and *does*
@@ -65,11 +65,10 @@ de retiro del mercado* and *Nota informativa de farmacovigilancia*, and the rest
 cosmetics alerts. MINSAL's page gives none. An entry shows it as its **label**, a recall with its number, and the
 title without those words. Read, never assigned: it is the publisher's word for a document, not a severity, which this context still has no word for.
 
-**Semana epidemiológica (SE)** — the numbered week an informe reports on. It does not map to the calendar month the pane groups by, which derives from the publication day: measured on the previous publisher's own uploads, SE 29 sat in a July that SE 24 spent in June. The month is decoration and never identity — the pair **(year, semana)** is the identity, and a reissue replaces its own week, never a third row.
+**Semana epidemiológica (SE)** — the numbered week an informe reports on. It does not map to the calendar month «Más semanas» shows beside it, which derives from the publication day: measured on the previous publisher's own uploads, SE 29 sat in a July that SE 24 spent in June. The month is decoration and never identity — the pair **(year, semana)** is the identity, and a reissue replaces its own week, never a third row.
 
 **Tablero MINSAL** — the domain term for the Power BI report MINSAL publishes to the web and this app
-embeds; the pane is named **Tablero ETI e IRAG** by `src/panes.js`, authoritative for what a reader
-sees. Always current; it has no "latest".
+embeds; Vigilancia shows it under the name **Tablero ETI e IRAG**, which is what a reader sees. Always current; it has no "latest".
 _Avoid_: **Tablero** unqualified, dashboard, panel — all collide with Nextcloud's own Dashboard
 
 **EPIVIGILA** — MINSAL's credentialed system for notifying Enfermedades de Notificación Obligatoria.

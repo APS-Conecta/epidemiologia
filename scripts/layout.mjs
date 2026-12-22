@@ -564,7 +564,11 @@ function INSPECT_INICIO({ mayScroll }) {
 			wrong.push(`${above} runs into ${below}`)
 		}
 	}
-	const weeks = [...pane.querySelectorAll('.epi-week')].map((a) => a.getAttribute('href'))
+	const row = [...pane.querySelectorAll('.epi-week')].filter(shows)
+	if (new Set(row.map((a) => a.getBoundingClientRect().top)).size > 1) {
+		wrong.push('the weeks take more than one row')
+	}
+	const weeks = row.map((a) => a.getAttribute('href'))
 	if (weeks.join() !== feed('reports').items.slice(0, weeks.length).map((r) => r.url).join() || (feed('reports').items.length && !weeks.length)) {
 		wrong.push('the weeks are not the latest reports')
 	}
@@ -622,6 +626,73 @@ async function followInicioLinks(page) {
 }
 
 /**
+ * Check 16, Vigilancia: every stored report within reach, the tablero in the height
+ * left and still the same frame after a visit elsewhere.
+ *
+ * Runs in the page, as the app left it.
+ *
+ * @param {object} options - `index`: the pane's place; `mayScroll`: whether the window
+ * is too small to hold it
+ * @param options.index
+ * @param options.mayScroll
+ * @return {Promise<string[]>} One complaint per rule broken.
+ */
+async function INSPECT_VIGILANCIA({ index, mayScroll }) {
+	const wrong = []
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 100))
+	const nav = document.querySelectorAll('.app-navigation-entry a, .app-navigation-entry button')
+	const pane = document.querySelectorAll('.epi > section')[index]
+	const main = pane.closest('main')
+	const state = JSON.parse(atob(document.querySelector('#initial-state-epidemiologia-sources').value))
+	const reports = state.reports ?? { items: [], degraded: true }
+	if (pane.querySelector('iframe')) {
+		wrong.push('the tablero loads before anyone opens it')
+	}
+	nav[index].click()
+	await settle()
+
+	const frame = pane.querySelector('iframe')
+	if (frame?.getAttribute('referrerpolicy') !== 'no-referrer') {
+		wrong.push('no tablero, or one that tells Microsoft where it is shown')
+	} else {
+		const left = main.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom
+		if (!mayScroll && (left < 0 || left > 40)) {
+			wrong.push(`the tablero ends ${Math.round(left)}px above the window's end`)
+		}
+		nav[0].click()
+		await settle()
+		nav[index].click()
+		await settle()
+		if (pane.querySelector('iframe') !== frame) {
+			wrong.push('the tablero loads again on a second visit')
+		}
+	}
+	if (!mayScroll && main.scrollHeight > main.clientHeight + 1) {
+		wrong.push(`scrolls: ${main.scrollHeight}px in ${main.clientHeight}px`)
+	}
+
+	const weeks = [...pane.querySelectorAll('.epi-week')].filter((a) => a.getClientRects().length)
+	if (!mayScroll && new Set(weeks.map((a) => a.getBoundingClientRect().top)).size > 1) {
+		wrong.push('the weeks take more than one row')
+	}
+	const more = pane.querySelector('.epi-weeks .action-item button')
+	more?.click()
+	await settle()
+	const older = more ? [...[...document.querySelectorAll('.v-popper__popper')].pop().querySelectorAll('a')] : []
+	const within = [...weeks, ...older].map((a) => a.getAttribute('href'))
+	if (within.join() !== reports.items.map((r) => r.url).join()) {
+		wrong.push(`${within.length} reports within reach of the ${reports.items.length} stored`)
+	}
+	if (!!pane.querySelector('.notecard') !== reports.degraded) {
+		wrong.push(`${reports.degraded ? 'no' : 'a'} notice while the ISP ${reports.degraded ? 'could not' : 'could'} be read`)
+	}
+	if (/no trae informes/.test(pane.textContent) !== (!reports.items.length && !reports.degraded)) {
+		wrong.push('it says there are no reports exactly when the ISP did not answer so')
+	}
+	return wrong
+}
+
+/**
  * The states a healthy instance cannot show, written into the page's own payload.
  */
 const STATES = {
@@ -641,6 +712,13 @@ const STATES = {
 	},
 	'a newest title of 170 characters': (sources) => {
 		Object.assign(sources.isp_anamed.items[0] ?? {}, { title: 'AMPLIACIÓN Nº 1 DE ALERTA DE RETIRO DEL MERCADO '.repeat(4).slice(0, 170), date: '2099-12-31', month: '2099-12', year: '2099' })
+	},
+	'an ISP with no reports': (sources) => {
+		sources.reports = { ...sources.reports, items: [], degraded: false }
+	},
+	'nine reports': (sources) => {
+		const [report = { url: '', title: 'Informe', year: '2026', month: '2026-12' }] = sources.reports.items
+		sources.reports = { ...sources.reports, items: Array.from({ length: 9 }, (_, i) => ({ ...report, url: `${report.url}#${i}`, se: 9 - i })) }
 	},
 	'nothing ever read': (sources) => Object.values(sources).forEach((feed) => {
 		Object.assign(feed, { items: [], fetched_at: null, degraded: true })
@@ -697,6 +775,8 @@ const context = await browser.newContext({
 	},
 })
 const page = await context.newPage()
+// The tablero is Power BI's and takes 15–20 s to paint: the frame is checked, not its content.
+await page.route('https://app.powerbi.com/**', (route) => route.abort())
 
 console.log(`\nEpidemiología — layout at ${baseUrl}\n`)
 
@@ -719,6 +799,16 @@ for (const { w, h } of VIEWPORTS) {
 			pass(`${'Inicio'.padEnd(26)} ${state}: whole entries, one notice at most${mayScroll ? '' : ', no scroll'}`)
 		}
 	}
+	for (const state of ['the ISP down', 'an ISP with no reports', 'nine reports', 'nothing ever read', 'as read']) {
+		await loadWith(page, STATES[state] ?? (() => {}))
+		const wrong = await page.evaluate(INSPECT_VIGILANCIA, { index: PANE_IDS.indexOf('vigilancia'), mayScroll: small || w < 1025 })
+		if (wrong.length > 0) {
+			fail(`Vigilancia — ${state}`, wrong)
+		} else {
+			pass(`${'Vigilancia'.padEnd(26)} ${state}: every report within reach, one tablero in the height left`)
+		}
+	}
+	await openApp(page)
 	const links = await followInicioLinks(page)
 	if (links.length > 0) {
 		fail('Inicio — a link leads elsewhere', links)
