@@ -34,6 +34,9 @@ use Throwable;
  */
 class CertificateBundle {
 	private const SHIPPED = __DIR__ . '/../../certs/gsgccr46alphasslca2025.crt';
+	private const HOST = 'www.ispch.gob.cl';
+	/** An intermediate is under 2 KB. */
+	private const MAX_BYTES = 65536;
 	/** App config: the intermediate renew() fetched, PEM. Survives app updates, unlike the temp dir. */
 	private const RENEWED = 'isp_intermediate';
 
@@ -45,9 +48,24 @@ class CertificateBundle {
 	}
 
 	/** Fetch the intermediate the live leaf names and keep it, only if it is a CA the instance's own roots vouch for. */
-	public function renew(IClient $client, string $url): bool {
+	public function renew(IClient $client): bool {
+		$access = @openssl_x509_parse($this->leaf() ?? '')['extensions']['authorityInfoAccess'] ?? '';
+		if (preg_match('/CA Issuers - URI:(\S+)/', $access, $found) !== 1) {
+			return false;
+		}
+
 		try {
-			$body = (string)$client->get($this->issuerUrl((string)parse_url($url, PHP_URL_HOST)), ['timeout' => 15])->getBody();
+			$body = (string)$client->get($found[1], [
+				'timeout' => 15,
+				// Bounded on the wire and never inflated: nobody has vouched for this address yet.
+				'headers' => ['Accept-Encoding' => 'identity'],
+				'decode_content' => false,
+				'progress' => static function (int $total, int $received): void {
+					if ($received > self::MAX_BYTES) {
+						throw new \RuntimeException('Too large for a certificate');
+					}
+				},
+			])->getBody();
 		} catch (Throwable) {
 			return false;
 		}
@@ -68,22 +86,16 @@ class CertificateBundle {
 	}
 
 	/**
-	 * The «CA Issuers» address in the host's live leaf. The leaf is read
-	 * unverified, for this address alone: no data is requested over this
-	 * connection, and renew() trusts nothing the address answers unchecked.
+	 * The ISP's live leaf, read unverified only for the address of its issuer:
+	 * no data is requested over this connection.
 	 *
 	 * shortcut: connects directly, so an install behind a proxy cannot renew; go through the proxy when one needs it.
 	 */
-	protected function issuerUrl(string $host): string {
+	protected function leaf(): ?\OpenSSLCertificate {
 		$context = stream_context_create(['ssl' => ['capture_peer_cert' => true, 'verify_peer' => false, 'verify_peer_name' => false]]);
-		$socket = @stream_socket_client("ssl://$host:443", $errno, $error, 15, STREAM_CLIENT_CONNECT, $context);
-		$leaf = $socket === false ? null : stream_context_get_params($socket)['options']['ssl']['peer_certificate'];
-		$access = $leaf === null ? '' : (openssl_x509_parse($leaf)['extensions']['authorityInfoAccess'] ?? '');
-		if (preg_match('/CA Issuers - URI:(\S+)/', $access, $found) !== 1) {
-			throw new \RuntimeException("No issuer address in the certificate of $host");
-		}
+		$socket = @stream_socket_client('ssl://' . self::HOST . ':443', $errno, $error, 15, STREAM_CLIENT_CONNECT, $context);
 
-		return $found[1];
+		return $socket === false ? null : stream_context_get_params($socket)['options']['ssl']['peer_certificate'];
 	}
 
 	/**

@@ -408,7 +408,7 @@ class CertificateBundleTest extends TestCase {
 		$before = $bundle->path();
 
 		$asked = [];
-		self::assertTrue($bundle->renew($this->isp($asked, $intermediate), self::FEED));
+		self::assertTrue($bundle->renew($this->isp($asked, $intermediate)));
 
 		self::assertNotSame($before, $bundle->path());
 		self::assertStringContainsString(trim($intermediate), (string)file_get_contents($bundle->path()));
@@ -430,7 +430,7 @@ class CertificateBundleTest extends TestCase {
 		$bundle = $this->renewable($root);
 
 		$asked = [];
-		self::assertFalse($bundle->renew($this->isp($asked, $offered), self::FEED));
+		self::assertFalse($bundle->renew($this->isp($asked, $offered)));
 		self::assertSame([self::ISSUER], $asked);
 		self::assertArrayNotHasKey('isp_intermediate', $this->config);
 	}
@@ -446,6 +446,8 @@ class CertificateBundleTest extends TestCase {
 				$response->method('getBody')->willReturn(
 					(string)base64_decode((string)preg_replace('/-----[^-]+-----|\s/', '', $needed)),
 				);
+			} elseif (($options['timeout'] ?? null) !== 15) {
+				self::fail('the caller\'s options were lost');
 			} elseif (!str_contains((string)file_get_contents($options['verify']), trim($needed))
 				|| !isset($this->config['isp_intermediate'])) {
 				throw new RuntimeException('cURL error 60: SSL certificate problem');
@@ -465,18 +467,24 @@ class CertificateBundleTest extends TestCase {
 		$temp = $this->createMock(ITempManager::class);
 		$temp->method('getTempBaseDir')->willReturn($this->scratch);
 
-		return new class($manager, $temp, $this->appConfig()) extends CertificateBundle {
-			protected function issuerUrl(string $host): string {
-				return 'http://ca.example/new.crt';
+		$bundle = new class($manager, $temp, $this->appConfig()) extends CertificateBundle {
+			public ?\OpenSSLCertificate $served = null;
+
+			protected function leaf(): ?\OpenSSLCertificate {
+				return $this->served;
 			}
 		};
+		$bundle->served = openssl_x509_read($this->certificate('*.ispch.gob.cl', 'leaf')[0]) ?: null;
+
+		return $bundle;
 	}
 
 	/** @return array{string, \OpenSSLAsymmetricKey} a PEM certificate, self-signed unless given an issuer, and its key */
 	private function certificate(string $name, string $type, ?string $issuer = null, ?\OpenSSLAsymmetricKey $issuerKey = null): array {
 		$conf = $this->scratch . '/openssl.cnf';
 		file_put_contents($conf, "[req]\ndistinguished_name=dn\n[dn]\n"
-			. "[ca]\nbasicConstraints=critical,CA:TRUE\n[leaf]\nbasicConstraints=CA:FALSE\n");
+			. "[ca]\nbasicConstraints=critical,CA:TRUE\n[leaf]\nbasicConstraints=CA:FALSE\n"
+			. 'authorityInfoAccess=OCSP;URI:http://ocsp.example,caIssuers;URI:' . self::ISSUER . "\n");
 		$options = ['config' => $conf, 'x509_extensions' => $type, 'digest_alg' => 'sha256'];
 		$key = openssl_pkey_new(['private_key_bits' => 2048] + $options);
 		$request = openssl_csr_new(['commonName' => $name], $key, $options);
