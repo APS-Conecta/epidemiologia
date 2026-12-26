@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /**
  * The suite runs inside the Nextcloud container, so it borrows that installation's
- * OCP interfaces and PSR-3 rather than vendoring a copy. This app has no PHP
- * dependencies of its own, so there is no composer.json and no vendor/ to build.
+ * OCP interfaces and PSR-3 rather than vendoring a copy, and needs no composer
+ * install.
  */
 $nextcloud = getenv('NEXTCLOUD_ROOT') ?: '/var/www/html';
 

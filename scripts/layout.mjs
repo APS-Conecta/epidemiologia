@@ -871,7 +871,7 @@ async function inspectStartup(page) {
 	}
 	const said = await line.textContent()
 	if (said !== STARTUP_FAILURE) {
-		wrong.push(`the failure line reads «${said}»`)
+		wrong.push(`the failure line reads "${said}"`)
 	}
 	try {
 		await line.waitFor({ timeout: STARTUP_FAILURE_MS + 10_000 })

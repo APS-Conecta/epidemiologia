@@ -8,8 +8,8 @@
 # changes.
 #
 # The generator is a *dev* dependency, fetched into tools/ like PHPUnit and
-# gitignored the same way. The app itself still has no PHP dependencies and no
-# composer autoloader at runtime — that property is deliberate and unchanged.
+# gitignored the same way. The app itself has no composer autoloader at runtime —
+# that property is deliberate.
 #
 # Usage: scripts/openapi.sh     (override with EPI_CONTAINER=…)
 set -euo pipefail

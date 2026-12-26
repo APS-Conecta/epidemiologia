@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 #
 # Runs the unit suite inside the Nextcloud container, which already has PHP 8.5,
-# intl and the OCP interfaces the repository is typed against. This app has no PHP
-# dependencies of its own, so there is no composer.json and no vendor/ — just
-# PHPUnit, fetched once.
+# intl and the OCP interfaces the repository is typed against. The suite needs no
+# composer install — just PHPUnit, fetched once.
 #
 # Usage: scripts/test.sh [phpunit args…]     (override with EPI_CONTAINER=…)
 set -euo pipefail
