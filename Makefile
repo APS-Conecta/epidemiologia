@@ -1,7 +1,8 @@
-# epidemiologia — build/test fence (L0-03). Shared text rules live in
-# aps-common and are vendored here as a committed subtree. This app consumes
-# `fold` only; tree-shaking keeps the rest out of the bundle. The sibling
-# checkout must exist beside this repo (org layout).
+# epidemiologia — build/test fence (L0-03). Shared text rules and the startup
+# screen live in aps-common and are vendored here as committed subtrees: its
+# PHP half in vendor/aps/common/src, its JavaScript in src/aps, where
+# tree-shaking keeps what the app does not import out of the bundle. The
+# sibling checkout must exist beside this repo (org layout).
 APS ?= ../aps-common
 
 # Rule 13's PHP and shell tools, each an image pinned by version and sha256. Composer's image runs php-cs-fixer from
@@ -37,17 +38,17 @@ format: deps
 	$(COMPOSER) vendor/bin/php-cs-fixer fix
 
 aps-sync:
-	@test -d "$(APS)/js" || { echo "aps-common not found at $(APS) — clone the sibling first"; exit 1; }
-	rm -rf src/aps
-	mkdir -p src/aps
+	@test -d "$(APS)/src" || { echo "aps-common not found at $(APS) — clone the sibling first"; exit 1; }
+	rm -rf vendor/aps/common/src src/aps
+	mkdir -p vendor/aps/common src/aps
+	git -C "$(APS)" archive HEAD src | tar -x -C vendor/aps/common
 	git -C "$(APS)" archive HEAD js | tar -x -C src/aps --strip-components=1
 	rm -f src/aps/*.test.js
 
-# src/aps is committed, so it can drift from the package the way any vendored
-# copy drifts from its source. Until CI lands here, this target IS the gate
-# (same posture farmacia's Makefile records).
+# vendor/aps/common/src and src/aps are committed, so they can drift from the
+# package the way any vendored copy drifts from its source. ci.yml runs this target.
 aps-drift: aps-sync
-	@drift="$$(git status --porcelain -- src/aps)"; \
+	@drift="$$(git status --porcelain -- vendor/aps/common/src src/aps)"; \
 	if [ -n "$$drift" ]; then \
 		printf '%s\n' "$$drift"; \
 		echo "::error::aps-common artifacts are behind the package. Run 'make aps-sync' and commit the result."; \

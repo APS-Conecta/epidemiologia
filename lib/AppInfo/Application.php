@@ -22,8 +22,19 @@ class Application extends App implements IBootstrap {
 
 	#[\Override]
 	public function register(IRegistrationContext $context): void {
-		// Everything else is autowired: no external PHP dependency, so no composer
-		// autoloader to pull in and no service that cannot be constructed.
+		// aps-common ships as the committed vendor/aps/common/src subtree with no composer
+		// autoloader, so its namespace is mapped here, as farmacia's Application does.
+		spl_autoload_register(static function (string $class): void {
+			if (str_starts_with($class, 'APS\\Common\\')) {
+				$file = __DIR__ . '/../../vendor/aps/common/src/'
+					. str_replace('\\', '/', substr($class, strlen('APS\\Common\\'))) . '.php';
+				if (is_file($file)) {
+					require_once $file;
+				}
+			}
+		});
+
+		// Everything else is autowired: no service that cannot be constructed.
 		$context->registerSearchProvider(AlertProvider::class);
 		$context->registerNotifierService(Notifier::class);
 		// The same probe state the notification reports, as a permanent row in

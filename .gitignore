@@ -1,8 +1,14 @@
 # PHPUnit y el generador de OpenAPI se descargan a tools/, no se vendorizan.
 /tools/
 /.phpunit.cache/
-# The dev-only PHP tools of composer.json and php-cs-fixer's cache (make style, make format).
-/vendor/
+# The dev-only PHP tools of composer.json and php-cs-fixer's cache (make style, make format). Under vendor/ only
+# aps-common's src/ is committed: the release packs what git tracks.
+/vendor/*
+!/vendor/aps/
+/vendor/aps/*
+!/vendor/aps/common/
+/vendor/aps/common/*
+!/vendor/aps/common/src/
 /.php-cs-fixer.cache
 
 # Build output — js/ and css/ are built, not committed: the release workflow builds

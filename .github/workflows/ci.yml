@@ -73,6 +73,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # aps-common as a path sibling, exactly as a dev machine resolves it (public repo).
+      - name: aps-common sibling
+        run: git clone --depth 1 https://github.com/APS-Conecta/aps-common.git ../aps-common
+      - run: make aps-drift
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: package.json

@@ -808,25 +808,27 @@ async function loadWith(page, change) {
 }
 
 /**
- * Loads the app and waits for its screens.
+ * Loads the app and waits for its screens, or for what `selector` names.
  *
  * Chromium drops what it is loading when the machine's network changes, as it does
  * whenever a container starts beside this one. That load is made again; any other that
  * brings no screens ends the run and says why.
  *
  * @param {import('playwright').Page} page - The page under test.
+ * @param {string} selector - What the load brings.
+ * @param {number} count - How many of them. The panes are the registry's ids (src/panes.js): no independent literal
+ * to disagree with it (L3-18).
  * @param {number} tries - Loads left.
  */
-async function openApp(page, tries = 3) {
+async function openApp(page, selector = '.epi > section', count = PANE_IDS.length, tries = 3) {
 	troubles.length = 0
 	try {
 		await page.goto(`${baseUrl}/apps/epidemiologia/`, { waitUntil: 'load' })
 		// The panes are rendered by Vue after load, so wait for the thing itself
-		// rather than for a duration. The count is the registry's ids (src/panes.js):
-		// no independent literal to disagree with it (L3-18).
+		// rather than for a duration.
 		await page.waitForFunction(
-			(count) => document.querySelectorAll('.epi > section').length === count,
-			PANE_IDS.length,
+			([selector, count]) => document.querySelectorAll(selector).length === count,
+			[selector, count],
 			{ timeout: 20000 },
 		)
 	} catch (error) {
@@ -835,12 +837,59 @@ async function openApp(page, tries = 3) {
 	if (tries > 1 && troubles.some((trouble) => trouble.includes('ERR_NETWORK_CHANGED'))) {
 		// Chromium is on its way to its own error page: a load made now would lose to it.
 		await page.waitForTimeout(2000)
-		return openApp(page, tries - 1)
+		return openApp(page, selector, count, tries - 1)
 	}
-	if (await page.locator('.epi > section').count() !== PANE_IDS.length) {
-		throw new Error(`the app never mounted at ${page.url()}:\n${troubles.join('\n')}`)
+	if (await page.locator(selector).count() !== count) {
+		throw new Error(`${selector} never came up at ${page.url()}:\n${troubles.join('\n')}`)
 	}
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+}
+
+/** aps-common's StartupScreen, its failure line and how long the app has before the line shows. */
+const STARTUP = '#epidemiologia > .aps-startup'
+const STARTUP_FAILURE = '«Epidemiología» no se pudo cargar. Recarga la página y, si sigue igual, avisa al administrador.'
+const STARTUP_FAILURE_MS = 20_000
+
+/**
+ * The page starts on aps-common's startup screen (#234): with the app's script blocked, its spinner shows at once and
+ * its failure line only after STARTUP_FAILURE_MS; with the script, the app replaces both.
+ *
+ * @param {import('playwright').Page} page - The page under test.
+ * @return {Promise<string[]>} What is wrong.
+ */
+async function inspectStartup(page) {
+	const wrong = []
+	const bundle = '**/epidemiologia/js/**'
+	const line = page.locator(STARTUP).getByRole('alert', { includeHidden: true })
+	await page.route(bundle, (route) => route.abort())
+	await openApp(page, STARTUP, 1)
+	if (!await page.locator(STARTUP).getByRole('status').isVisible()) {
+		wrong.push('no spinner shows at once')
+	}
+	if (await line.isVisible()) {
+		wrong.push('the failure line shows at once')
+	}
+	const said = await line.textContent()
+	if (said !== STARTUP_FAILURE) {
+		wrong.push(`the failure line reads "${said}"`)
+	}
+	try {
+		await line.waitFor({ timeout: STARTUP_FAILURE_MS + 10_000 })
+		// Since the page was asked for, which is before the line's delay begins.
+		const shownAfter = await page.evaluate(() => performance.now())
+		if (shownAfter < STARTUP_FAILURE_MS) {
+			wrong.push(`the failure line shows after ${Math.round(shownAfter)} ms`)
+		}
+	} catch {
+		wrong.push('the failure line never shows with the script blocked')
+	}
+	await page.unroute(bundle)
+
+	await openApp(page)
+	if (await page.locator(STARTUP).count() > 0 || (await page.content()).includes(STARTUP_FAILURE)) {
+		wrong.push('the startup screen stays once the app started')
+	}
+	return wrong
 }
 
 const browser = await chromium.launch()
@@ -861,6 +910,13 @@ page.on('response', (response) => response.status() >= 400 && troubles.push(`${r
 await page.route('https://app.powerbi.com/**', (route) => route.abort())
 
 console.log(`\nEpidemiología — layout at ${baseUrl}\n`)
+
+const startup = await inspectStartup(page)
+if (startup.length > 0) {
+	fail('Startup screen', startup)
+} else {
+	pass('Startup screen             a spinner at once, the failure line only after 20 s without the script, neither with it')
+}
 
 for (const { w, h } of VIEWPORTS) {
 	await page.setViewportSize({ width: w, height: h })

@@ -32,10 +32,11 @@ scripts/                pruebas en el contenedor, generador de openapi.json, y s
 src/                    interfaz en Vue, con la copia de aps-common en src/aps/
 templates/              plantilla PHP de la página
 tests/                  pruebas unitarias y de integración de PHP, y pruebas de JavaScript
+vendor/                 copia de PHP de aps-common, en vendor/aps/common/src/
 AGENTS.md               reglas del repositorio para agentes de IA, en inglés
 CHANGELOG.md            registro de cambios, en inglés
 CONTEXT.md              vocabulario del dominio, en inglés
-Makefile                revisión del estilo de código y copia de aps-common
+Makefile                revisión del estilo de código y copias de aps-common
 NOVEDADES.md            novedades de cada versión, en español
 THIRD-PARTY-NOTICES.md  avisos de los componentes de terceros
 openapi.json            contrato de la ruta OCS, generado desde el controlador
@@ -70,7 +71,7 @@ sudo -u www-data php "$nc/occ" background-job:list | grep -E 'ProbeJob|RefreshJo
 
 1. Clonar este repositorio y `aps-common` en la misma carpeta: `git clone https://github.com/APS-Conecta/epidemiologia.git` y `git clone --depth 1 https://github.com/APS-Conecta/aps-common.git`.
 2. Entrar en el clon y activar el hook que bloquea archivos secretos: `cd epidemiologia && git config core.hooksPath .githooks`.
-3. Comprobar que la copia de `aps-common` en `src/aps/` está al día: `make aps-drift`.
+3. Comprobar que las copias de `aps-common` en `src/aps/` y `vendor/aps/common/src/` están al día: `make aps-drift`.
 4. Instalar las dependencias de JavaScript: `npm ci`.
 5. Revisar el estilo de código de PHP, JavaScript, Vue y shell: `make style`.
 6. Ejecutar las pruebas del frontend: `npm test`.
@@ -88,7 +89,7 @@ sudo -u www-data php "$nc/occ" background-job:list | grep -E 'ProbeJob|RefreshJo
    ```
 
 2. Regenerar `openapi.json`, que toma la versión de `info.xml`, en el contenedor de Nextcloud que sirve el clon (`EPI_CONTAINER`, por omisión `aps-conecta-nextcloud`): `scripts/openapi.sh`.
-3. Pasar las entradas de `[Unreleased]` de `CHANGELOG.md` a una sección `[0.13.0]` con la fecha, escribir en `NOVEDADES.md` la sección `## 0.13.0 - AAAA-MM-DD` con lo que nota una persona (sin ella, `release.yml` falla), y fusionar el cambio en `main` por pull request.
+3. Pasar las entradas de `[Unreleased]` de `CHANGELOG.md` y las notas de `changelog.d/`, que se borran, a una sección `[0.13.0]` con la fecha, escribir en `NOVEDADES.md` la sección `## 0.13.0 - AAAA-MM-DD` con lo que nota una persona (sin ella, `release.yml` falla), y fusionar el cambio en `main` por pull request.
 4. Crear y subir la etiqueta:
 
    ```bash
@@ -96,7 +97,7 @@ sudo -u www-data php "$nc/occ" background-job:list | grep -E 'ProbeJob|RefreshJo
    git push origin v0.13.0
    ```
 
-5. Aprobar la ejecución que espera en el entorno `release`. El flujo compartido que llama `.github/workflows/release.yml` comprueba que la etiqueta sea `v` más la versión de `info.xml` y que la copia de `aps-common` sea igual a `aps-common`, firma `SHA256SUMS` y publica `epidemiologia.tar.gz`, `info.xml`, `SHA256SUMS` y `SHA256SUMS.minisig`.
+5. Aprobar la ejecución que espera en el entorno `release`. El flujo compartido que llama `.github/workflows/release.yml` comprueba que la etiqueta sea `v` más la versión de `info.xml` y que las copias de `aps-common` sean iguales a `aps-common`, firma `SHA256SUMS` y publica `epidemiologia.tar.gz`, `info.xml`, `SHA256SUMS` y `SHA256SUMS.minisig`.
 
 ## Documentación
 

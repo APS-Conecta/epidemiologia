@@ -24,7 +24,7 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
 ## This repo
 
 - Gate: what `ci.yml`, `release.yml` and `aps-agent-rules.yml` run. This repo uses npm, not pnpm:
-  `npm ci && npm test`; one code style per language through the Makefile's target `style` (rule 13 of
+  `make aps-drift`, with aps-common cloned beside this repo; `npm ci && npm test`; one code style per language through the Makefile's target `style` (rule 13 of
   «Estándares de código»; its target `format` writes what the tools fix); the org's shared style check at the
   commit the `style` job of `.github/workflows/ci.yml` pins; the org's agent rules check at the commit
   `.github/workflows/aps-agent-rules.yml` pins; `npm run build`; PHPUnit 11 in the instance image —
@@ -32,8 +32,8 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
   `docker run --rm --entrypoint "" -e NEXTCLOUD_ROOT=/usr/src/nextcloud -v "$PWD":/app -w /app nextcloud:34-apache php tools/phpunit.phar`.
 - `src/` changed → `npm run build` to run the app from a clone: `js/` and `css/` are build output, untracked.
   Never commit `*.map` or `node_modules/`.
-- Generated files: `openapi.json` comes from `scripts/openapi.sh`; `src/aps/`, aps-common's copy, changes only
-  through `make aps-sync`.
+- Generated files: `openapi.json` comes from `scripts/openapi.sh`; aps-common's copies `src/aps/` and
+  `vendor/aps/common/src/` change only through `make aps-sync`.
 - UI text goes through `t('epidemiologia', '…')` / `n('epidemiologia', '…', '…', count)` and `$l->t('…')` /
   `$l->n('…', '…', count)`.
 - `CHANGELOG.md`, `CONTEXT.md`, `docs/`, `scripts/` output and every `nextcloud.log` line are English.

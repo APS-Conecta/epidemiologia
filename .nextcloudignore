@@ -6,11 +6,12 @@
 # it must list every development path itself; '!' re-include lines are refused. The
 # tarball carries appinfo/, js/ and css/ (both built by the release), lib/, templates/,
 # img/, certs/ (the ISP intermediate the app merges into the instance's trust anchors),
-# LICENSE, README.md and THIRD-PARTY-NOTICES.md — an install needs no build step and
-# no development tree.
+# vendor/aps/common/src, LICENSE, README.md and THIRD-PARTY-NOTICES.md — an install needs
+# no build step and no development tree.
 #
-# src/ needs no re-include for src/aps: the vendored aps-common code is build input,
-# bundled into js/ by the release build, and nothing at runtime reads it.
+# src/ needs no re-include for src/aps: aps-common's JavaScript is build input, bundled
+# into js/ by the release build, and nothing at runtime reads it. vendor/ needs no rule:
+# the release packs a fresh checkout, which holds only aps-common's src/ under it.
 # /.* covers every dotfile and dot directory at the root, this file included:
 # .github, .githooks, .gitleaks.toml, .gitignore, .htaccess (a guard for a dev
 # checkout's node_modules; the tarball ships none of what it denies).
@@ -18,6 +19,7 @@
 - /src
 - /tests
 - /docs
+- /changelog.d
 - /scripts
 - /CHANGELOG.md
 - /NOVEDADES.md
