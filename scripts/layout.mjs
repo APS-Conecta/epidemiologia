@@ -541,8 +541,21 @@ function INSPECT_INICIO({ mayScroll }) {
 	if (notices.length !== (failed ? 1 : 0)) {
 		wrong.push(`${notices.length} notices while ${failed ? 'a source could not' : 'every source could'} be read`)
 	}
+	const links = [...(notices[0]?.querySelectorAll('a') ?? [])]
+	if (notices.length && !(links.length && links.every((a) => /\s$/.test(a.previousSibling?.textContent) && a.textContent === a.textContent.trim()))) {
+		wrong.push(`the notice's links (${links.length} <a>) do not each have a space before them and none under their underline`)
+	}
 	if (/no trae|Sin alertas/.test(pane.querySelector('.epi-inicio__column').textContent) !== (!minsal.size && !feed('alerts').degraded)) {
 		wrong.push('it says MINSAL has no alerts exactly when its page did not answer so')
+	}
+
+	// Cut only beside a notice, and whole on Alertas.
+	const title = lead?.querySelector('.epi-lead__title')
+	if (title && title.scrollHeight > title.clientHeight + 1) {
+		const listed = [...document.querySelectorAll('.epi-alert__title')].some((a) => a.textContent.trim() === title.textContent.trim())
+		if (!notices.length || !listed) {
+			wrong.push(`the highlighted title is cut ${notices.length ? 'and Alertas does not show it whole' : 'with no notice beside it'}`)
+		}
 	}
 
 	const latest = pane.querySelector('.epi-inicio__latest')
@@ -764,6 +777,10 @@ const STATES = {
 	'a newest title of 170 characters': (sources) => {
 		Object.assign(sources.isp_anamed.items[0] ?? {}, { title: 'AMPLIACIÓN Nº 1 DE ALERTA DE RETIRO DEL MERCADO '.repeat(4).slice(0, 170), date: '2099-12-31', month: '2099-12', year: '2099' })
 	},
+	'every source down, MINSAL\'s newest title of 252 characters': (sources) => {
+		STATES['every source down'](sources)
+		sources.alerts.items.unshift({ title: 'Refuerzo de la vigilancia y de la prevención de influenza A. '.repeat(5).slice(0, 252), url: 'https://www.minsal.cl/largo.pdf', month: '2099-12', year: '2099' })
+	},
 	'copies from the table, with no time of reading': (sources) => {
 		for (const source of Object.values(sources)) {
 			Object.assign(source, { fetched_at: null, degraded: false })
@@ -965,9 +982,11 @@ for (const { w, h } of VIEWPORTS) {
 		pass(`${'Inicio'.padEnd(26)} its links open Alertas on what they name, unfiltered`)
 	}
 
-	const count = await page.evaluate(() => document.querySelectorAll('.epi > section').length)
-
-	for (let i = 0; i < count; i++) {
+	// With a notice on them, then as read, which is what the checks after these need.
+	for (const [state, i] of ['every source down', 'as read'].flatMap((state) => PANE_IDS.map((_, i) => [state, i]))) {
+		if (i === 0) {
+			await loadWith(page, STATES[state] ?? (() => {}))
+		}
 		// Shown first and read two frames later: a list that fits its rows to the window
 		// can only measure them once its pane shows.
 		await page.evaluate((shown) => {
@@ -987,10 +1006,10 @@ for (const { w, h } of VIEWPORTS) {
 			...r.a11y.map((d) => ['the toolbar lost an accessibility affordance', d]),
 		]
 		if (problems.length === 0) {
-			pass(`${r.label.padEnd(26)} overflow·overlap·height·affordance·names·column·a11y`)
+			pass(`${r.label.padEnd(26)} ${state}: overflow·overlap·height·affordance·names·column·a11y`)
 		} else {
 			for (const [what, detail] of problems) {
-				fail(`${r.label} — ${what}`, [detail])
+				fail(`${r.label}, ${state} — ${what}`, [detail])
 			}
 		}
 	}

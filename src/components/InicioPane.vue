@@ -202,7 +202,7 @@ const down = unreachable([
 	color: inherit;
 }
 
-/* Whole, however long: it tells the clinic what to do. */
+/* Whole, however long: it tells the clinic what to do. A phone with a notice is the exception, below. */
 .epi-lead__title {
 	font-size: 1.3em;
 	line-height: 1.3;
@@ -218,6 +218,14 @@ const down = unreachable([
 
 	.epi-lead__title {
 		font-size: 1.1em;
+	}
+
+	/* Beside a notice, only what a phone's window has room for: Alertas has the title whole. */
+	.epi-inicio__notice + .epi-inicio__board .epi-lead__title {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+		overflow: hidden;
 	}
 
 	/* Its longest heading takes one line on a phone. */

@@ -12,15 +12,14 @@
 		<strong>{{ t('epidemiologia', 'Problemas técnicos.') }}</strong>
 		{{ degradedText(names, sources.every((s) => s.kept)) }}
 		<span v-if="sources.length > 1" class="epi-notice__sites">{{ t('epidemiologia', 'Sitios oficiales:') }}</span>
-		<a
-			v-for="{ name, url } in sources"
-			:key="url"
-			class="epi-notice__link"
-			:href="url"
-			target="_blank"
-			rel="noopener noreferrer">
-			{{ sources.length === 1 ? t('epidemiologia', 'Ver en el sitio oficial') : name }} ↗
-		</a>
+		<template v-for="{ name, url } in sources" :key="url">
+			<!-- eslint-disable-next-line vue/no-useless-mustaches -- a bare space here is dropped, and inside the link it is underlined -->
+			{{ ' ' }}<a
+				class="epi-notice__link"
+				:href="url"
+				target="_blank"
+				rel="noopener noreferrer">{{ sources.length === 1 ? t('epidemiologia', 'Ver en el sitio oficial') : name }} ↗</a>
+		</template>
 	</NcNoteCard>
 </template>
 
@@ -44,7 +43,9 @@ const names = computed(() => new Intl.ListFormat('es').format(props.sources.map(
 	margin-inline-end: var(--default-grid-baseline);
 }
 
+/* Nextcloud gives a link the colour of its text and no underline. */
 .epi-notice__link {
+	text-decoration: underline;
 	margin-inline-end: calc(var(--default-grid-baseline) * 3);
 }
 </style>
