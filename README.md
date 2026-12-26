@@ -88,7 +88,7 @@ sudo -u www-data php "$nc/occ" background-job:list | grep -E 'ProbeJob|RefreshJo
    npm version 0.13.0 --no-git-tag-version
    ```
 
-2. Regenerar `openapi.json`, que toma la versión de `info.xml`, en el contenedor de Nextcloud que sirve el clon (`EPI_CONTAINER`, por omisión `aps-conecta-nextcloud`): `scripts/openapi.sh`.
+2. Regenerar `openapi.json`, que toma la versión de `info.xml`, en el contenedor de Nextcloud que sirve el clon (`EPI_CONTAINER`, por omisión `aps-conecta-nextcloud`): `scripts/openapi.sh`. Si no tienes uno, [«Levantar una instancia»](https://aps-conecta.github.io/documentation/desarrollo/epidemiologia.html#levantar-una-instancia) explica cómo crearlo.
 3. Pasar las entradas de `[Unreleased]` de `CHANGELOG.md` y las notas de `changelog.d/`, que se borran, a una sección `[0.13.0]` con la fecha, escribir en `NOVEDADES.md` la sección `## 0.13.0 - AAAA-MM-DD` con lo que nota una persona (sin ella, `release.yml` falla), y fusionar el cambio en `main` por pull request.
 4. Crear y subir la etiqueta:
 
@@ -102,7 +102,7 @@ sudo -u www-data php "$nc/occ" background-job:list | grep -E 'ProbeJob|RefreshJo
 ## Documentación
 
 - [Guía de uso](https://aps-conecta.github.io/documentation/usuario/epidemiologia.html): las vistas, la lectura de Inicio y los filtros.
-- [Referencia para desarrollo](https://aps-conecta.github.io/documentation/desarrollo/epidemiologia.html): la ruta OCS, la configuración, los trabajos en segundo plano, la rotación del certificado del ISP y las trampas de la plataforma.
+- [Referencia para desarrollo](https://aps-conecta.github.io/documentation/desarrollo/epidemiologia.html): el diseño en breve, y cómo preparar el entorno, cambiar, probar, publicar y corregir una falla.
 - [Novedades](https://aps-conecta.github.io/documentation/proyecto/novedades/epidemiologia.html): los cambios que ve quien usa o administra la aplicación.
 
 ## Licencia

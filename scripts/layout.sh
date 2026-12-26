@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Layout assertions against the running instance, at three viewports (#40).
+# Layout assertions against the running instance, at layout.mjs's viewports (#40).
 #
 # Half the defects this app has fixed were CSS or markup, and every one was found
 # by a person looking at a screen. This is the part of that a machine can do.
@@ -9,6 +9,15 @@
 # provisioned instance with the app enabled, and their value is that they run
 # against a real one. Faking that in CI would test the fake. CI runs the unit
 # suite and the bundle check instead — see .github/workflows/ci.yml.
+#
+# What the instance needs, or checks fail on a sound app:
+# - the app enabled, with js/ and css/ built (npm run build);
+# - no welcome window, which a fresh instance opens over the page and which takes the
+#   keyboard's focus: `occ app:disable firstrunwizard`;
+# - on the machine that runs this script, a sans-serif font no wider than DejaVu Sans,
+#   what a server with no desktop has and what the checks pass with. The app uses the
+#   system's font: a wider one wraps titles into more lines, and a page may scroll for
+#   that alone.
 #
 # Usage: scripts/layout.sh     (override with EPI_CONTAINER=… EPI_USER=…)
 set -uo pipefail

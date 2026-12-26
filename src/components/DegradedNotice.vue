@@ -18,9 +18,7 @@
 			class="epi-notice__link"
 			:href="url"
 			target="_blank"
-			rel="noopener noreferrer">
-			{{ sources.length === 1 ? t('epidemiologia', 'Ver en el sitio oficial') : name }} ↗
-		</a>
+			rel="noopener noreferrer">{{ sources.length === 1 ? t('epidemiologia', 'Ver en el sitio oficial') : name }} ↗</a>
 	</NcNoteCard>
 </template>
 
@@ -44,7 +42,9 @@ const names = computed(() => new Intl.ListFormat('es').format(props.sources.map(
 	margin-inline-end: var(--default-grid-baseline);
 }
 
+/* Nextcloud gives a link the colour of its text and no underline. */
 .epi-notice__link {
+	text-decoration: underline;
 	margin-inline-end: calc(var(--default-grid-baseline) * 3);
 }
 </style>

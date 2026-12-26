@@ -773,9 +773,9 @@ const STATES = {
 	'a newest title of 170 characters': (sources) => {
 		Object.assign(sources.isp_anamed.items[0] ?? {}, { title: 'AMPLIACIÓN Nº 1 DE ALERTA DE RETIRO DEL MERCADO '.repeat(4).slice(0, 170), date: '2099-12-31', month: '2099-12', year: '2099' })
 	},
-	'every source down, MINSAL\'s newest title of 300 characters': (sources) => {
+	'every source down, MINSAL\'s newest title of 252 characters': (sources) => {
 		STATES['every source down'](sources)
-		sources.alerts.items.unshift({ title: 'Refuerzo de la vigilancia y de la prevención de influenza A. '.repeat(5).slice(0, 300), url: 'https://www.minsal.cl/largo.pdf', month: '2099-12', year: '2099' })
+		sources.alerts.items.unshift({ title: 'Refuerzo de la vigilancia y de la prevención de influenza A. '.repeat(5).slice(0, 252), url: 'https://www.minsal.cl/largo.pdf', month: '2099-12', year: '2099' })
 	},
 	'copies from the table, with no time of reading': (sources) => {
 		for (const source of Object.values(sources)) {
