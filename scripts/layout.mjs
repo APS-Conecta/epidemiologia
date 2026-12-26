@@ -541,6 +541,10 @@ function INSPECT_INICIO({ mayScroll }) {
 	if (notices.length !== (failed ? 1 : 0)) {
 		wrong.push(`${notices.length} notices while ${failed ? 'a source could not' : 'every source could'} be read`)
 	}
+	const links = [...(notices[0]?.querySelectorAll('a') ?? [])]
+	if (notices.length && !(links.length && links.every((a) => /\s$/.test(a.previousSibling?.textContent) && a.textContent === a.textContent.trim()))) {
+		wrong.push(`the notice's links (${links.length} <a>) do not each have a space before them and none under their underline`)
+	}
 	if (/no trae|Sin alertas/.test(pane.querySelector('.epi-inicio__column').textContent) !== (!minsal.size && !feed('alerts').degraded)) {
 		wrong.push('it says MINSAL has no alerts exactly when its page did not answer so')
 	}
