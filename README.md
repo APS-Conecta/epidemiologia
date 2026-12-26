@@ -36,6 +36,7 @@ AGENTS.md               reglas del repositorio para agentes de IA, en inglés
 CHANGELOG.md            registro de cambios, en inglés
 CONTEXT.md              vocabulario del dominio, en inglés
 Makefile                revisión del estilo de código y copia de aps-common
+NOVEDADES.md            novedades de cada versión, en español
 THIRD-PARTY-NOTICES.md  avisos de los componentes de terceros
 openapi.json            contrato de la ruta OCS, generado desde el controlador
 ```
@@ -87,7 +88,7 @@ sudo -u www-data php "$nc/occ" background-job:list | grep -E 'ProbeJob|RefreshJo
    ```
 
 2. Regenerar `openapi.json`, que toma la versión de `info.xml`, en el contenedor de Nextcloud que sirve el clon (`EPI_CONTAINER`, por omisión `aps-conecta-nextcloud`): `scripts/openapi.sh`.
-3. Pasar las entradas de `[Unreleased]` de `CHANGELOG.md` a una sección `[0.13.0]` con la fecha, y fusionar el cambio en `main` por pull request.
+3. Pasar las entradas de `[Unreleased]` de `CHANGELOG.md` a una sección `[0.13.0]` con la fecha, escribir en `NOVEDADES.md` la sección `## 0.13.0 - AAAA-MM-DD` con lo que nota una persona (sin ella, `release.yml` falla), y fusionar el cambio en `main` por pull request.
 4. Crear y subir la etiqueta:
 
    ```bash
