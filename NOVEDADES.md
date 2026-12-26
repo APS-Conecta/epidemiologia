@@ -2,6 +2,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Novedades de Epidemiología
 
+## 0.13.2 - 2026-12-26
+
+- La aplicación empieza con el indicador de carga de Nextcloud. Si no ha empezado en 20 segundos, una línea dice que no se pudo cargar y qué hacer.
+- En el teléfono, «Inicio» ya no se desplaza cuando muestra un aviso: un título largo se corta en cuatro líneas, y «Alertas» lo muestra completo.
+- Los enlaces del aviso a los sitios oficiales van subrayados.
+- El enlace de la documentación, en la administración de Nextcloud, abre la guía de administración.
+
 ## 0.13.1 - 2026-12-22
 
 - En el teléfono, «Inicio» ya no se desplaza unos pocos píxeles cuando muestra un aviso.

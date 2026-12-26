@@ -10,6 +10,23 @@ made belongs in the commit, the issue, or a comment beside the code.
 
 ## [Unreleased]
 
+## [0.13.2] — 2026-12-26
+
+### Changed
+
+- **Startup screen (#234):** the page opens on Nextcloud's own spinner instead of a black «Cargando…» line. If the app
+  has not started after 20 seconds, a grey line under it says that «Epidemiología» could not load and what to do.
+- CI runs the org's shared loading check: a loading text or a spinner of the app's own fails the pull request (#235).
+
+### Fixed
+
+- **Inicio on a phone (#239):** with a notice shown, a long title in the highlighted alert is cut to four lines, so the
+  page does not scroll. Alertas shows the title whole.
+- **The notice's links (#239):** the links to the official sites are underlined, so they no longer look like the text
+  beside them.
+- **Admin documentation (#239):** the link in Nextcloud's app settings opens the administration guide, not the
+  developer page.
+
 ## [0.13.1] — 2026-12-22
 
 - **Inicio on a phone (#222):** with a notice shown it no longer scrolls by a few pixels inside the frame the suite draws.
