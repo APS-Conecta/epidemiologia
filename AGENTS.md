@@ -23,11 +23,12 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
 
 ## This repo
 
-- Gate: what `ci.yml`, `release.yml` and `aps-agent-rules.yml` run. This repo uses npm, not pnpm:
+- Gate: what `ci.yml`, `release.yml`, `aps-agent-rules.yml` and `aps-loading-check.yml` run. This repo uses npm, not pnpm:
   `make aps-drift`, with aps-common cloned beside this repo; `npm ci && npm test`; one code style per language through the Makefile's target `style` (rule 13 of
   «Estándares de código»; its target `format` writes what the tools fix); the org's shared style check at the
   commit the `style` job of `.github/workflows/ci.yml` pins; the org's agent rules check at the commit
-  `.github/workflows/aps-agent-rules.yml` pins; `npm run build`; PHPUnit 11 in the instance image —
+  `.github/workflows/aps-agent-rules.yml` pins; the org's loading check at the commit `aps-loading-check.yml` pins, over the whole checkout;
+  `npm run build`; PHPUnit 11 in the instance image —
   `curl -sSLf --create-dirs -o tools/phpunit.phar https://phar.phpunit.de/phpunit-11.phar`, then
   `docker run --rm --entrypoint "" -e NEXTCLOUD_ROOT=/usr/src/nextcloud -v "$PWD":/app -w /app nextcloud:34-apache php tools/phpunit.phar`.
 - `src/` changed → `npm run build` to run the app from a clone: `js/` and `css/` are build output, untracked.
